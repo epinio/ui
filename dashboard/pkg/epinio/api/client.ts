@@ -1,9 +1,9 @@
-import epinioAuth, { EpinioAuthTypes } from '../utils/auth';
+import epinioAuth, { EpinioAuthTypes, EpinioAuthLocalConfig } from '../utils/auth';
 
 export interface EpinioClusterContext {
   id: string;
   api: string; // e.g. https://epinio.example.com
-  createAuthConfig: (type: EpinioAuthTypes) => any;
+  createAuthConfig: (type: EpinioAuthTypes, localConfig?: EpinioAuthLocalConfig ) => any;
 }
 
 type EpinioRequestOpts = RequestInit & {

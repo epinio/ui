@@ -1,9 +1,5 @@
 export const dashboardUrl = () => {
-  const dashboardUrl = window.origin;
+  const origin = window.location.origin;
 
-  if (process.env.dev) {
-    return dashboardUrl;
-  }
-
-  return `${ dashboardUrl }/dashboard`;
+  return import.meta.env.DEV ? origin : `${origin}/dashboard`;
 };

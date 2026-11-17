@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/vue-query';
 import type { EpinioClusterContext } from '../api/client';
-import { EpinioAuthTypes } from '../utils/auth';
+import { EpinioAuthTypes, EpinioAuthLocalConfig } from '../utils/auth';
 import { dashboardUrl } from '../utils/embedded-helpers';
 import { EPINIO_MGMT_STORE, EPINIO_TYPES } from '../types';
 import { epinioQueryClient } from '../api/queryClient';
@@ -17,9 +17,12 @@ function urlFromEndpoint(endpoint: string | Record<string, any>): string {
 }
 
 // fetch the standalone cluster context from the backend
-async function fetchStandaloneCluster(): Promise<EpinioClusterContext> {
+export async function fetchStandaloneCluster(): Promise<EpinioClusterContext> {
+  console.log('fetching standalone cluster');
   const res = await fetch('/pp/v1/endpoints', { credentials: 'include' });
+  console.log(res);
   const endpoints = await res.json();
+  console.log(endpoints);
   const cnsi = endpoints.find((e: any) => e.name === EPINIO_STANDALONE_CLUSTER_NAME);
 
   if (!cnsi?.api_endpoint) {
@@ -31,13 +34,14 @@ async function fetchStandaloneCluster(): Promise<EpinioClusterContext> {
   return {
     id: cnsi.guid,
     api,
-    createAuthConfig: (type: EpinioAuthTypes) => ({
+    createAuthConfig: (type: EpinioAuthTypes, localConfig?: EpinioAuthLocalConfig) => ({
       type,
       epinioUrl: api,
       dexConfig: {
         dashboardUrl: dashboardUrl(),
         dexUrl: cnsi.authorization_endpoint,
       },
+      localConfig
     }),
   };
 }
@@ -57,6 +61,14 @@ export function useCluster(store: any) {
   return useQuery({
     queryKey: ['epinio', `${ isSingleProduct ? 'standalone' : 'extension' }-cluster`],
     queryFn:  isSingleProduct ? fetchStandaloneCluster : () => fetchExtensionCluster(store),
+    staleTime: Infinity, // this doesn't change during a session
+  }, epinioQueryClient);
+}
+
+export function useStandaloneCluster() {
+  return useQuery({
+    queryKey: ['epinio', 'standalone-cluster'],
+    queryFn: fetchStandaloneCluster,
     staleTime: Infinity, // this doesn't change during a session
   }, epinioQueryClient);
 }

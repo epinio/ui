@@ -1,5 +1,5 @@
 import { User, UserManager } from 'oidc-client-ts';
-import { base64Encode } from '@shell/utils/crypto';
+import { base64Encode } from './browser';
 
 export enum EpinioAuthTypes {
   LOCAL = 'local',
@@ -61,7 +61,10 @@ class EpinioAuth {
   }
 
   async login(config: EpinioAuthConfig): Promise<EpinioAuthUser | undefined> {
-    if (await this.isLoggedIn(config)) {
+    console.log('LOGIN', config);
+    const isLoggedIn = await this.isLoggedIn(config)
+    console.log('isLoggedIn: ', isLoggedIn);
+    if (isLoggedIn) {
       return;
     }
 
