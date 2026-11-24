@@ -271,7 +271,12 @@ const instanceColumns = [
   {
     field: 'millicpus',
     label: 'Mill CPUs',
-    formatter: (value: unknown, row: AppPodInfo) => formatMetricValue(value, row)
+    formatter: (value: unknown, row: AppPodInfo) => {
+      if (row.metricsOk && row.millicpus === 0) {
+        return "< 1m"
+      }
+      return formatMetricValue(value, row)
+    }
   },
   {
     field: 'memoryBytes',
@@ -280,7 +285,6 @@ const instanceColumns = [
       if (row.metricsOk === false) {
         return t('epinio.intro.metrics.notAvailableShort');
       }
-
       return formatSi(value, { suffix: 'iB', firstSuffix: 'B', increment: 1024 });
     }
   },

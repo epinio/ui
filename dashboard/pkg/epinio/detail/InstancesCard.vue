@@ -53,8 +53,18 @@ const instanceMemory = computed(() => {
       avg: formatSi(stats.avg, opts),
     };;
 });
+
 const instanceCpu = computed(() => {
-  return toInstanceStats(Object.values(props.application.deployment?.replicas ?? {}), 'millicpus');
+  const stats = toInstanceStats(Object.values(props.application.deployment?.replicas ?? {}), 'millicpus');
+
+  const fmt = (n: number): string | number => (n === 0 ? '< 1m' : n);
+
+  return {
+    min:   fmt(stats.min),
+    max:   fmt(stats.max),
+    avg:   fmt(stats.avg),
+    total: fmt(stats.total),
+  };
 });
 
 // When the application data is loaded set the initial desired instances
