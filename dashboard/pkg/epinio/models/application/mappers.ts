@@ -214,26 +214,21 @@ export function toAppStoreArchiveResponse(apiResponse: ApiAppStoreArchiveRespons
 }
 
 export function toInstanceStats(instances: AppPodInfo[], prop: 'millicpus' | 'memoryBytes') {
-    const stats = instances.reduce((res, r) => {
-      if (r[prop] >= res.max) {
-        res.max = r[prop];
-      }
-      if (r[prop] <= res.min) {
-        res.min = r[prop];
-      }
-      res.total += r[prop];
+  const values = instances.map((i) => Number(i[prop]) || 0);
 
-      return res;
-    }, {
-      min: instances[0]?.[prop] || 0, max: 0, total: 0
-    });
+  const stats = values.reduce(
+    (res, v) => ({
+      min:   Math.min(res.min, v),
+      max:   Math.max(res.max, v),
+      total: res.total + v,
+    }),
+    { min: values[0] ?? 0, max: 0, total: 0 }
+  );
 
-    const avg = instances.length ? (stats.total / instances.length).toFixed(2) : 0;
-
-    return {
-      ...stats,
-      avg: avg === '0.00' ? 0 : avg,
-    };
+  return {
+    ...stats,
+    avg: values.length ? Number((stats.total / values.length).toFixed(2)) : 0,
+  };
 }
 
 export function toAppSourceDetails(application: AppForm, t: any) {

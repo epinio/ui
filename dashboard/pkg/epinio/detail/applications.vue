@@ -4,7 +4,7 @@ import { useStore } from 'vuex';
 import day from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useRouter } from 'vue-router';
-import { formatSi } from '@shell/utils/units';
+import { formatSi } from '../utils/units';
 import { EPINIO_TYPES } from '../types';
 import Tabs from '../components/application/Tabs.vue';
 import Banner from '@components/Banner/Banner.vue';
@@ -23,11 +23,10 @@ import ExportAppModal from '../dialog/ExportAppModal.vue';
 import AppDeleteModal from '../components/application/AppDeleteModal.vue';
 import InstanceErrorModal from '../dialog/InstanceErrorModal.vue';
 import { useApplication } from '../queries/useApplicationQueries';
-import { toInstanceStats, toAppSourceDetails, toAppForm } from '../models/application/mappers';
+import { toAppSourceDetails, toAppForm } from '../models/application/mappers';
 import { ListResourceRequestParams, ResourceQueryOptions, ResourceTableRow } from '../models/resource/ui-types';
 import { ServiceInstance } from '../models/service/ui-types';
 import { ConfigurationResponse } from '../models/configuration/ui-types';
-import { AppUpdateRequest } from '../models/application/ui-types';
 import { GitProxyGitRepo, GitProxyGitBranch, GitProxyGitCommit } from '../models/gitproxy/ui-types';
 import { debounce } from 'lodash';
 import { useNamespacedServices } from '../queries/useServiceQueries';
@@ -43,6 +42,7 @@ import { useGitConfig } from '../queries/useGitConfigQueries';
 import { useGitBaseUrl, useGitProxyUserType, useGitProxyRepos, useGitProxyBranches, useGitProxyCommits } from '../queries/useGitProxyQueries';
 import { useRoute } from 'vue-router';
 import AppDetailErrors from '../components/application/AppDetailErrors.vue';
+import InstancesCard from './InstancesCard.vue';
 
 day.extend(relativeTime);
 
@@ -173,9 +173,6 @@ const onConfigurationsSearch = debounce(async (query: string) => {
 }, 500);
 const {data: configurations, isLoading: isLoadingConfigurations} = useNamespacedConfigurations(store, route.params.namespace as string, configurationsRequestParams, requestOptions);
 
-// Update app mutation for increasing/decreasing instances
-const { mutateAsync: updateApp, isPending: isUpdatingApp } = useUpdateApplication(store, () => refetchApplication());
-
 // Permissions for various app actions
 const canEditApp = computed(() => {
   return user.value?.permissions?.app_update || user.value?.permissions?.app_write || user.value?.permissions?.app;
@@ -197,9 +194,6 @@ const canStageApp = computed(() => {
 });
 const canRestartApp = computed(() => {
   return user.value?.permissions?.app_restart || user.value?.permissions?.app_write || user.value?.permissions?.app;
-});
-const canScaleApp = computed(() => {
-  return user.value?.permissions?.app_scale || user.value?.permissions?.app_write || user.value?.permissions?.app;
 });
 
 // Application actions for display in the top right action menu
@@ -501,14 +495,6 @@ const displayConfigurationRows = computed(() => {
   return rows;
 });
 
-// Data handling for instance metrics
-const showMetricsUnavailable = computed(() => {
-  const replicas = application.value?.deployment?.replicas ?? {};
-  const hasReplicas = Object.keys(replicas).length > 0;
-  const allReplicasMetricsOk = hasReplicas ?
-    Object.values(replicas).every((r) => r.metricsOk) : false;
-  return !allReplicasMetricsOk;
-});
 function formatMetricValue(value: unknown, row: { metricsOk?: boolean }) {
   if (row.metricsOk === false) {
     return t('epinio.intro.metrics.notAvailableShort');
@@ -516,65 +502,6 @@ function formatMetricValue(value: unknown, row: { metricsOk?: boolean }) {
 
   return value;
 }
-const instanceMemory = computed(() => {
-    const stats = toInstanceStats(Object.values(application.value?.deployment?.replicas ?? {}), 'memoryBytes');
-    const opts = {
-      suffix:      'iB',
-      firstSuffix: 'B',
-      increment:   1024,
-    };
-
-    return {
-      min: formatSi(stats.min, opts),
-      max: formatSi(stats.max, opts),
-      avg: formatSi(stats.avg, opts),
-    };;
-});
-const instanceCpu = computed(() => {
-  return toInstanceStats(Object.values(application.value?.deployment?.replicas ?? {}), 'millicpus');
-});
-
-// When the application data is loaded set the initial desired instances
-const desiredInstances = ref<number>(application?.value?.deployment?.desiredReplicas ?? 0);
-watch(application, (newApp) => {
-  desiredInstances.value = newApp?.deployment?.desiredReplicas ?? 0;
-});
-
-// Watch for changes in the desired instances and trigger the update handler
-watch(desiredInstances, (newValue) => {
-  onInstancesChange(newValue);
-});
-
-// Debounced handler for updating the desired instances
-const onInstancesChange = debounce(async (newInstances: number) => {
-  if (!application.value) {
-    return;
-  }
-
-  // If the new instance count matches the current desired replicas, no update is needed
-  if (newInstances === application.value.deployment?.desiredReplicas) {
-    return;
-  }
-
-  const updateRequest: AppUpdateRequest = {
-    appChart: application.value.configuration.appChart,
-    configurations: application.value.configuration.configurations || [],
-    environment: application.value.configuration.environment || {},
-    routes: application.value.configuration.routes,
-    replaceEnv: true,
-    restart: true,
-    settings: application.value.configuration.settings || null,
-    instances: newInstances
-  };
-
-  updateApp({namespace: application.value.meta.namespace, app: application.value.meta.name, body: updateRequest});
-}, 500);
-
-async function updateInstances(newInstances: number) {
-  desiredInstances.value = newInstances;
-}
-
-const showScaleSpinner = computed(() => isUpdatingApp.value);
 
 // Initial git values from the application form data
 const sourceType = computed(() => appFormData.value?.source.type);
@@ -863,65 +790,11 @@ const appSourceDetails = computed(() => {
       <Tabs  v-model="activeDeploymentTab" :tabs="deploymentTabs" variant="underline">
         <template #overview>
           <div class="simple-box-row app-instances">
-            <trailhand-card variant="info" class="dashboard-card simple-box">
-              <div slot="title" class="consumption-card">
-                <div class="instances">
-                  <trailhand-progress-bar label="Instances" :value="application?.deployment?.readyReplicas" :total="desiredInstances"></trailhand-progress-bar>
-                  <div class="instances-controls">
-                    <trailhand-button v-if="canScaleApp" variant="secondary" size="small" :disabled="isUpdatingApp || desiredInstances <= 0" @button-click="updateInstances(desiredInstances - 1)">
-                      <trailhand-icon name="minus" />
-                    </trailhand-button>
-                    <div
-                      v-if="showScaleSpinner"
-                      class="scale-instances__spinner mt-5"
-                    >
-                      <i class="icon-spinner animate-spin" />
-                    </div>
-                    <trailhand-button v-if="canScaleApp" variant="secondary" size="small" :disabled="isUpdatingApp" @button-click="updateInstances(desiredInstances + 1)">
-                      <trailhand-icon name="plus" />
-                    </trailhand-button>
-                  </div>
-                </div>
-                <div class="deployment__origin__row">
-                  <Banner
-                    v-if="showMetricsUnavailable"
-                    color="warning"
-                    class="metrics-unavailable"
-                  >
-                    {{ t('epinio.intro.metrics.notAvailable') }}
-                  </Banner>
-                  <div
-                    v-else
-                    class="stats-table"
-                  >
-                    <table class="mt-15">
-                      <thead>
-                        <tr>
-                          <th />
-                          <th>Min</th>
-                          <th>Max</th>
-                          <th>Avg</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                          <tr>
-                              <td>{{ t('tableHeaders.memory') }}</td>
-                              <td>{{ instanceMemory.min }}</td>
-                              <td>{{ instanceMemory.max }}</td>
-                              <td>{{ instanceMemory.avg }}</td>
-                          </tr>
-                          <tr>
-                              <td>{{ t('tableHeaders.cpu') }}</td>
-                              <td>{{ instanceCpu.min }}</td>
-                              <td>{{ instanceCpu.max }}</td>
-                              <td>{{ instanceCpu.avg }}</td>
-                          </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </trailhand-card>
+            <InstancesCard 
+              :application="application"
+              :user="user"
+              :onInstanceChange="refetchApplication"
+            />
             <trailhand-card v-if="appSourceDetails" variant="info" class="dashboard-card simple-box">
               <div slot="title" class="deployment__origin__list" >
                 <table>
@@ -1386,14 +1259,14 @@ trailhand-table {
       }
     }
   }
+}
 
-  .origin-link {
-    color: var(--th-color-link);
-    text-decoration: none;
+.origin-link {
+  color: var(--th-color-link);
+  text-decoration: none;
 
-    &:hover {
-      text-decoration: underline;
-    }
+  &:hover {
+    text-decoration: underline;
   }
 }
 
