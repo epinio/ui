@@ -17,7 +17,6 @@ import { useRoute } from 'vue-router';
 
 const store = useStore();
 const route = useRoute();
-const t = store.getters['i18n/t'];
 
 // Fetch user for permissions
 const { data: user } = useUser(store);

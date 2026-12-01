@@ -2,7 +2,7 @@
 import { useStore } from 'vuex';
 import { App } from '../models/application/ui-types';
 
-const props = defineProps<{
+defineProps<{
   application: App;
 }>();
 
@@ -12,11 +12,10 @@ const t = store.getters['i18n/t'];
 </script>
 
 <template>
-
     <trailhand-card 
+        v-if="!!application.lastBuild || !!application.lastDeploy"
         variant="info" 
         class="dashboard-card"
-        v-if="!!application.lastBuild || !!application.lastDeploy"
     >
         <div slot="title">
             <p>{{ t('epinio.applications.detail.timings.title') }}</p>
