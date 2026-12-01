@@ -15,6 +15,11 @@ import { ResourceQueryOptions } from "../../../models/resource/ui-types";
 import { createEpinioClient } from "../../../api/client";
 import { applicationsApi } from "../../../api/applications";
 
+// How many fresh app state responses may arrive without the operation
+// before it counts as never started (about 30 s at the 2 s poll). Counted
+// in responses, not time, so a paused poll cannot fake a lost operation.
+const OPERATION_APPEAR_POLLS = 15;
+
 export type StepState = 'pending' | 'running' | 'success' | 'fail';
 export interface PipelineStep {
   action: string;
@@ -54,7 +59,12 @@ export function useAppPipeline(store: any) {
   const { mutateAsync: unbindService } = useUnbindServiceInstance(store);
 
   const stateQueryOptions = ref<ResourceQueryOptions>({ enabled: false, polling: true, isTablePagination: false });
-  const { data: appState } = useApplicationState(store, appNamespace, appName, stateQueryOptions);
+  const { data: appState, dataUpdatedAt } = useApplicationState(
+    store,
+    appNamespace,
+    appName,
+    stateQueryOptions,
+  );
 
   // Watch for a stageId to appear on the appState, and if it does, show the staging log
   watch(appState, (newState) => {
@@ -64,21 +74,52 @@ export function useAppPipeline(store: any) {
     }
   });
 
-  // Wait for the app to reach a desired state, with a 5 mintimeout
-  const waitForState = async (operationId: string, timeout: number = 300000) => {
-    const startTime = Date.now();
+  // Wait for an operation to finish, reporting each phase it passes
+  // through. The server owns the build and deploy deadlines and fails
+  // the operation when one runs out, so there is no overall timer here.
+  // The server keeps operations in memory: one that disappears, or never
+  // shows up, was lost to a server restart.
+  const waitForState = async (
+    operationId: string,
+    onPhase?: (phase: string) => void,
+  ) => {
+    let seen = false;
+    let lastUpdate = dataUpdatedAt.value;
+    let missedPolls = 0;
     stateQueryOptions.value.enabled = true;
 
-    while (Date.now() - startTime < timeout) {
-      if (appState.value?.operation?.id === operationId && appState.value?.operation?.phase === 'succeeded') {
-        stateQueryOptions.value.enabled = false;
-        return;
-      }
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
+    try {
+      while (true) {
+        const op = appState.value?.operation;
+        const fresh = dataUpdatedAt.value !== lastUpdate;
 
-    stateQueryOptions.value.enabled = false;
-    throw new Error(`Timeout waiting for app to reach state after ${timeout} ms`);
+        lastUpdate = dataUpdatedAt.value;
+
+        if (op?.id === operationId) {
+          seen = true;
+          onPhase?.(op.phase);
+          if (op.phase === 'succeeded') {
+            return;
+          }
+          if (op.phase === 'failed') {
+            throw new Error(op.error || 'Operation failed');
+          }
+        } else if (!fresh) {
+          // No new response since the last look: nothing to judge yet.
+        } else if (seen) {
+          throw new Error(
+            'The operation was lost, the server may have restarted',
+          );
+        } else if (++missedPolls >= OPERATION_APPEAR_POLLS) {
+          throw new Error(
+            'The operation never started, the server may have restarted',
+          );
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    } finally {
+      stateQueryOptions.value.enabled = false;
+    }
   };
 
   async function run(params: {
@@ -93,6 +134,9 @@ export function useAppPipeline(store: any) {
     const { details, source, bindings } = form;
     const isEdit = mode === 'edit';
     const isNew = !isEdit && !deployOnly;
+    const rebuild = isNew
+      || state.source.dirty.value
+      || state.buildOptions.rebuild.value;
 
     app.value = initialApp;
     steps.value = buildSteps(mode, form, state, deployOnly);
@@ -130,7 +174,7 @@ export function useAppPipeline(store: any) {
           });
 
           if ('id' in updateOperation) {
-            await waitForState(updateOperation.id, 300000)
+            await waitForState(updateOperation.id);
           }
         });
       }
@@ -192,8 +236,9 @@ export function useAppPipeline(store: any) {
         });
       }
 
+      // 4. Upload. Only new sources are uploaded: a build settings change
+      // rebuilds from the stored blob or the git origin.
       if (isNew || state.source.dirty.value) {
-        // 4. Upload
         if (source.type === 'archive' || source.type === 'folder') {
           const tarball = source.type === 'archive' ? source.archive!.tarball : source.folder!.tarball;
           if (!tarball) {
@@ -203,7 +248,9 @@ export function useAppPipeline(store: any) {
             storeArchive({ namespace: details.namespace, app: details.name, tarball })
           );
         }
+      }
 
+      if (rebuild) {
         // 5. Build
         const needsBuild = ['archive', 'folder', 'gitUrl', 'github', 'gitlab'].includes(source.type) && !form.buildOptions.deploy;
         if (needsBuild) {
@@ -219,37 +266,63 @@ export function useAppPipeline(store: any) {
               request,
             });
 
-            await waitForState(response.id, 300000); 
+            await waitForState(response.id);
           });
           
         }
         
       }
 
-      // 6. Build
-      if ((isNew || state.source.dirty.value || deployOnly) && form.buildOptions.deploy) {
+      // 6. Deploy. The server stages then deploys in one operation; its
+      // phase moves the pipeline from the Build step to the Deploy step.
+      if ((rebuild || deployOnly) && form.buildOptions.deploy) {
+        // Reusing the last stage and image skips the build, so only a
+        // deploy that needs no rebuild may pass them.
+        const lastImage = app.value?.builtImageUrl || app.value?.imageUrl;
         const request = appFormToAppDeployRequest(
-          form, 
+          form,
           {
-            blobUid: buildCache.value.blobUid, 
-            createdAt: app.value?.meta?.createdAt, 
-            stageId: state.source.dirty.value ? undefined : app.value?.stageId, 
-            imageUrl: state.source.dirty.value ? undefined : app.value?.builtImageUrl || app.value?.imageUrl || undefined
+            blobUid: buildCache.value.blobUid,
+            createdAt: app.value?.meta?.createdAt,
+            stageId: rebuild ? undefined : app.value?.stageId,
+            imageUrl: rebuild ? undefined : lastImage || undefined,
           }
         );
-        await stepRunner('deploy', async () => {
+        const buildStep = steps.value.find(s => s.action === 'build');
+        const deployStep = steps.value.find(s => s.action === 'deploy')!;
+        // Called again after success: polling can miss a short deploying
+        // phase, and Build must still end green.
+        const toDeploying = () => {
+          if (buildStep) buildStep.state = 'success';
+          deployStep.state = 'running';
+        };
+
+        (buildStep ?? deployStep).state = 'running';
+        try {
           if (!app.value) {
             throw new Error('App is not available');
           }
-          
+
           const response = await deployApp({
             namespace: details.namespace,
             app: app.value,
             request,
           });
 
-          await waitForState(response.id, 300000);
-        });
+          await waitForState(response.id, (phase) => {
+            if (phase === 'deploying') toDeploying();
+          });
+          toDeploying();
+          deployStep.state = 'success';
+        } catch (err) {
+          const current = deployStep.state === 'running'
+            ? deployStep
+            : buildStep ?? deployStep;
+
+          current.state = 'fail';
+          current.stateMessage = extractErrorMessage(err);
+          throw err;
+        }
       }
 
       store.dispatch('growl/success', {
@@ -341,16 +414,21 @@ function buildSteps(mode: 'create' | 'edit', form: AppForm, state: FormState, de
     steps.push(makeStep('updateServices'));
   }
 
-  // Source steps only when source is dirty or creating app
-  if (isNew || state.source.dirty.value) {
-    // 4. Upload archive/folder if needed
-    if (isArchiveOrFolder) steps.push(makeStep('upload'));
-    // 5. Build if needed
-    if (needsBuild && !form.buildOptions.deploy) steps.push(makeStep('build'));
+  // A build settings change rebuilds without a new source to upload.
+  const rebuild = isNew
+    || state.source.dirty.value
+    || state.buildOptions.rebuild.value;
+
+  // 4. Upload archive/folder if needed
+  if ((isNew || state.source.dirty.value) && isArchiveOrFolder) {
+    steps.push(makeStep('upload'));
   }
+  // 5. Build if needed. On the deploy path the server builds inside
+  // the deploy operation; the step tracks its staging phase.
+  if (rebuild && needsBuild) steps.push(makeStep('build'));
 
   // 6. Deploy (always last)
-  if ((isNew || state.source.dirty.value || deployOnly) && form.buildOptions.deploy) {
+  if ((rebuild || deployOnly) && form.buildOptions.deploy) {
     steps.push(makeStep('deploy'));
   }
 

@@ -11,6 +11,7 @@ function toAppStage(apiStage: ApiAppStage): AppStage {
         builder: apiStage.builder,
         buildMode: apiStage.buildMode,
         dockerfilePath: apiStage.dockerfilePath,
+        sourcePath: apiStage.sourcePath,
     };
 }
 
@@ -153,6 +154,7 @@ export function toApiAppStageRequest(app: AppStageRequest): ApiAppStageRequest {
         builderimage: app.builderImage,
         buildmode: app.buildMode,
         dockerfilepath: app.dockerfilePath,
+        sourcepath: app.sourcePath,
         origin: toApiAppOrigin(app.origin),
     };
 }
@@ -164,6 +166,7 @@ export function toApiAppDeployRequest(app: AppDeployRequest): ApiAppDeployReques
         builderimage: app.builderImage,
         buildmode: app.buildMode,
         dockerfilepath: app.dockerfilePath,
+        sourcepath: app.sourcePath,
         image: app.image,
         origin: toApiAppOrigin(app.origin),
         stage: app.stage
@@ -465,6 +468,7 @@ export function toAppFormBuildOptions(app: App | AppManifest): AppFormBuildOptio
         buildMode: app.staging.buildMode || APPLICATION_BUILD_MODE.BUILDPACK,
         builderImage: app.staging.builder || '',
         dockerfilePath: app.staging.dockerfilePath || '',
+        sourcePath: app.staging.sourcePath || '',
         builderImagesForbidden: false,
         deploy: true,
     };
@@ -592,6 +596,24 @@ export function resolveGitParams(source: AppFormSource): { url?: string; rev?: s
   }
 };
 
+// The server reads an empty source path as "keep the stored one" and "." as
+// the sources root, so an empty field sends "." to make the form the source
+// of truth. Only buildpack builds take a source path; the server refuses it
+// for Dockerfile builds.
+function appFormToSourcePath(form: AppForm): string | undefined {
+    const { source, buildOptions } = form;
+    const isContainer =
+        source.type === APPLICATION_SOURCE_TYPE.CONTAINER_URL;
+    const isBuildpack =
+        buildOptions.buildMode === APPLICATION_BUILD_MODE.BUILDPACK;
+
+    if (isContainer || !isBuildpack) {
+        return undefined;
+    }
+
+    return form.buildOptions.sourcePath?.trim() || '.';
+}
+
 export function appFormToAppStageRequest(form: AppForm, opts?: {blobUid?: string; createdAt?: string}): AppStageRequest {
     const isContainer = form.source.type === APPLICATION_SOURCE_TYPE.CONTAINER_URL;
     const isGitSource = form.source.type === APPLICATION_SOURCE_TYPE.GIT_URL || form.source.type === APPLICATION_SOURCE_TYPE.GIT_HUB || form.source.type === APPLICATION_SOURCE_TYPE.GIT_LAB;
@@ -602,6 +624,7 @@ export function appFormToAppStageRequest(form: AppForm, opts?: {blobUid?: string
         origin: appFormToAppOrigin(form),
         buildMode: isContainer ? undefined : form.buildOptions.buildMode,
         dockerfilePath: isContainer ? undefined : form.buildOptions.dockerfilePath,
+        sourcePath: appFormToSourcePath(form),
     };
 }
 
@@ -616,6 +639,7 @@ export function appFormToAppDeployRequest(form: AppForm, opts?: {blobUid?: strin
         origin: appFormToAppOrigin(form),
         buildMode: isContainer ? undefined : form.buildOptions.buildMode,
         dockerfilePath: isContainer ? undefined : form.buildOptions.dockerfilePath,
+        sourcePath: appFormToSourcePath(form),
         image: isContainer ? form.source.containerUrl?.url : opts?.imageUrl,
     };
 

@@ -70,6 +70,9 @@ export function useApplicationState(store: any, namespace: Ref<string | undefine
         enabled: computed(() => !!cluster.value && options.value.enabled),
         placeholderData: options.value.isTablePagination ? keepPreviousData : undefined,
         refetchInterval: options.value.polling ? 2000 : false,
+        // The deploy pipeline waits on this state; a hidden tab must not
+        // freeze it, or the wait sees stale data and reports a failure.
+        refetchIntervalInBackground: options.value.polling,
         structuralSharing: options.value.polling ? false : true,
     }, epinioQueryClient);
 }
