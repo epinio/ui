@@ -35,9 +35,18 @@ onMounted(async() => {
 
   // Extension Dex popup: complete oidc-client before any server-flow fallback.
   if (code && state) {
+    const dexUrl = sessionStorage.getItem('epinio-dex-url');
+
+    if (!dexUrl) {
+      error.value = 'Missing Dex URL for popup callback (epinio-dex-url). Restart login from the extension.';
+      console.error(error.value);
+
+      return;
+    }
+
     try {
       await epinioAuth.dexRedirect(store.$router.currentRoute, {
-        dexUrl:       sessionStorage.getItem('epinio-dex-url') || document.referrer,
+        dexUrl,
         dashboardUrl: dashboardUrl(),
       });
     } catch (e: any) {
@@ -68,7 +77,6 @@ onMounted(async() => {
 </script>
 
 <template>
-  {{ error }}
   <main class="main-layout">
     <Banner
       v-if="error"
