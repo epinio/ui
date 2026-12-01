@@ -30,7 +30,8 @@ export interface AppPodInfo {
     name: string;
     ready: boolean;
     restarts: number;
-    failureReason?: string
+    failureReason?: string;
+    startupMs?: number;
 }
 
 export interface AppDeployment {
@@ -85,6 +86,9 @@ export interface App {
     builtImageUrl?: string;
     failureReason?: string;
     stagingFailureReason?: string;
+    operation?: AppOperation;
+    lastBuild?: LifecycleTiming;
+    lastDeploy?: LifecycleTiming;
 }
 
 export type ListAppsResponse = ListResourceResponse<App>;
@@ -182,6 +186,13 @@ export interface AppState {
     stagingStatus?: string;
     status: string;
     statusMessage: string;
+}
+
+export interface LifecycleTiming {
+    durationMs: number;
+    finishedAt: string;
+    result: string;
+    stageId: string;
 }
 
 // FORM ///////////////////////////////////////////////////////////////////////////

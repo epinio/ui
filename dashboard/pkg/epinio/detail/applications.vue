@@ -37,12 +37,12 @@ import { showAppShell } from '../models/application/actions/shell';
 import { showAppLog, showStagingLog } from '../models/application/actions/logs';
 import { restageApp, restartApp } from '../models/application/actions/restage';
 import { makeNameLinks, makeEmptyCell } from '../utils/table-formatters';
-import { useUpdateApplication } from '../queries/useApplicationMutations';
 import { useGitConfig } from '../queries/useGitConfigQueries';
 import { useGitBaseUrl, useGitProxyUserType, useGitProxyRepos, useGitProxyBranches, useGitProxyCommits } from '../queries/useGitProxyQueries';
 import { useRoute } from 'vue-router';
 import AppDetailErrors from '../components/application/AppDetailErrors.vue';
 import InstancesCard from './InstancesCard.vue';
+import TimingsCard from './TimingsCard.vue';
 
 day.extend(relativeTime);
 
@@ -77,6 +77,16 @@ const appRequestOptions = ref<ResourceQueryOptions>({
   isTablePagination: false,
 });
 const { data: application, isLoading: isApplicationLoading, isError: isApplicationError, error: applicationError, refetch: refetchApplication } = useApplication(store, route.params.namespace as string, route.params.id as string, appRequestOptions);
+
+const isDeployedApp = computed(() => {
+  return !!application.value?.deployment;
+});
+
+const isLastBuildRunning = computed(() => {
+  // if there is no last build return true, since apps created before will not have
+  if (!application.value?.lastBuild) return true;
+  return application.value?.stageId === application.value?.lastBuild?.stageId
+})
 
 // Convert app to form data for easy access
 const appFormData = computed<AppForm | null>(() => {
@@ -195,10 +205,13 @@ const canStageApp = computed(() => {
 const canRestartApp = computed(() => {
   return user.value?.permissions?.app_restart || user.value?.permissions?.app_write || user.value?.permissions?.app;
 });
+const canDeployApp = computed(() => {
+  return user.value?.permissions?.app_deploy || user.value?.permissions?.app_write || user.value?.permissions?.app;
+});
 
 // Application actions for display in the top right action menu
-const openEditAppModal = (app: App) => {
-  appModal.value?.openEdit(app);
+const openEditAppModal = (app: App, appDeploy?: boolean) => {
+  appModal.value?.openEdit(app, null, appDeploy);
 };
 const openDeleteAppModal = (app: App) => {
   appDeleteModal.value?.openDelete(app);
@@ -236,10 +249,10 @@ const appAvailableActions = computed(() => {
     enabled: canRestartApp.value && application.value.status === 'running',
     visible: canRestartApp.value,
   }, {
-    label: 'Edit',
-    action: () => openEditAppModal(application.value),
-    enabled: canEditApp.value,
-    visible: canEditApp.value,
+    label: isDeployedApp.value ? 'Edit' : 'Deploy',
+    action: () => openEditAppModal(application.value, !isDeployedApp.value),
+    enabled: isDeployedApp.value ? canEditApp.value : canDeployApp.value,
+    visible: isDeployedApp.value ? canEditApp.value : canDeployApp.value,
   }, {
     label: 'Delete',
     action: () => openDeleteAppModal(application.value),
@@ -291,6 +304,10 @@ const instanceColumns = [
   {
     field: 'restarts',
     label: 'Restarts'
+  },
+  {
+    field: 'startupMs',
+    label: 'Startup(ms)'
   },
   {
     field: 'createdAt',
@@ -762,6 +779,12 @@ const appSourceDetails = computed(() => {
       </ul>
     </div>
     <AppDetailErrors v-if="application" :app="application" />
+    <trailhand-banner
+      v-if="application?.status === 'running' && !isLastBuildRunning"
+      variant="primary"
+      :title="t('epinio.applications.detail.warnings.stale.title')"
+      :description="t('epinio.applications.detail.warnings.stale.text')"
+    ></trailhand-banner>
     <div class="number-cards">
       <trailhand-card class="dashboard-card" variant="info">
         <div slot="title">
@@ -780,25 +803,30 @@ const appSourceDetails = computed(() => {
       </trailhand-card>
     </div>
 
-    <h3
-      v-if="application?.deployment || application?.imageUrl"
-      class="mt-20"
-    >
-      {{ t('epinio.applications.detail.deployment.label') }}
-    </h3>
     <div
       v-if="application?.deployment || application?.imageUrl"
       class="deployment"
     >
+      <h3
+        v-if="application?.deployment || application?.imageUrl"
+      >
+        {{ t('epinio.applications.detail.deployment.label') }}
+      </h3>
       <!-- Source information -->
       <Tabs  v-model="activeDeploymentTab" :tabs="deploymentTabs" variant="underline">
         <template #overview>
           <div class="simple-box-row app-instances">
-            <InstancesCard 
-              :application="application"
-              :user="user"
-              :onInstanceChange="refetchApplication"
-            />
+            <div class="vertical-container">
+              <InstancesCard 
+                :application="application"
+                :user="user"
+                :onInstanceChange="refetchApplication"
+              />
+              <TimingsCard 
+                :application="application"
+              />
+            </div>
+            
             <trailhand-card v-if="appSourceDetails" variant="info" class="dashboard-card simple-box">
               <div slot="title" class="deployment__origin__list" >
                 <table>
@@ -878,13 +906,12 @@ const appSourceDetails = computed(() => {
           />
         </template>
       </Tabs>
-    </div>
-
-    <h3 class="mt-20">
-      {{ t('epinio.applications.detail.tables.label') }}
-    </h3>
+    </div>  
 
     <div>
+      <h3>
+        {{ t('epinio.applications.detail.tables.label') }}
+      </h3>
       <Tabs v-model="activeResourceTab" :tabs="resourceTabs" variant="underline">
         <template #instances>
           <trailhand-table
@@ -951,6 +978,11 @@ const appSourceDetails = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 .page-loading {
   display: flex;
   justify-content: center;
@@ -1025,7 +1057,6 @@ const appSourceDetails = computed(() => {
 .number-cards {
   display: flex;
   gap: 8px;
-  margin-top: 20px;
 
   trailhand-card::part(body) {
     display: none;
@@ -1303,5 +1334,11 @@ trailhand-table {
 
 :deep(.spaced-row.metadata) {
   display: none !important;
+}
+
+.vertical-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>

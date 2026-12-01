@@ -31,6 +31,7 @@ export interface ApiAppPodInfo {
     ready: boolean;
     restarts: number;
     failure_reason?: string;
+    startupMs?: number;
 }
 
 export interface ApiAppDeployment {
@@ -84,6 +85,9 @@ export interface ApiApp {
     built_image_url?: string;
     failure_reason?: string;
     staging_failure_reason?: string;
+    operation?: ApiAppOperation;
+    lastBuild?: ApiLifecycleTiming;
+    lastDeploy?: ApiLifecycleTiming;
 }
 
 export type ApiListAppsResponse = ApiListResourceResponse<ApiApp>;
@@ -179,4 +183,11 @@ export interface ApiAppState {
     stagingstatus?: string;
     status: string;
     statusmessage: string;
+}
+
+export interface ApiLifecycleTiming {
+    durationms: number;
+    finishedat: string;
+    result: string;
+    stageid: string;
 }

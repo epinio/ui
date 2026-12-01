@@ -174,6 +174,10 @@ epinio:
       boundServices: Bound Services
       deployedBy: Last Deployed By
     detail:
+      timings:
+        title: Lifecycle Timings
+        build: Last Build
+        deploy: Last Deploy
       counts:
         label: Counts
         services: Services
@@ -204,6 +208,10 @@ epinio:
           text: One or more of your application instances have failed. See the Instances table below for additional information.
         staging:
           title: Application Staging Error
+      warnings:
+        stale:
+          title: Stale Build
+          text: Your running build does not match the latest build. 
       tables:
         label: Resources
         instances: Instances
