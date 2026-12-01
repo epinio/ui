@@ -12,6 +12,7 @@ import { ListResourceRequestParams, ResourceQueryOptions } from '../../models/re
 import { debounce } from 'lodash';
 import { AppFormBuildOptions, AppFormDetails } from '../../models/application/ui-types';
 import { isForbidden } from '../../utils/errors';
+import { sourcePathError } from '../../utils/appPath';
 
 const store = useStore();
 
@@ -23,8 +24,9 @@ const props = defineProps<{
   mode: string;
   active: boolean;
   modalOpen: boolean;
-  updateBuildOptions: (newBuildOptions: Partial<AppFormBuildOptions>) => void;
+  updateBuildOptions: (newBuildOptions: Partial<AppFormBuildOptions>, setInitial?: boolean) => void;
   updateDetails: (newDetails: Partial<AppFormDetails>) => void;
+  deployOnly?: boolean;
 }>();
 
 watch(() => props.modalOpen, (newVal) => {
@@ -34,6 +36,11 @@ watch(() => props.modalOpen, (newVal) => {
 
 const dockerfilePathError = ref('');
 const defaultBuilderImageForPlaceholder = ref('');
+// When the user explicitly chooses Custom, keep that mode even if the text
+// matches a catalog image (e.g. pasting the default to bump its version).
+// Without this, selectedBuilderImage snaps back to the catalog entry and the
+// text input locks again — EPINIO-811.
+const useCustomBuilderImage = ref(false);
 
 const appChartsRequestParams = ref<ListResourceRequestParams>({ page: 1, pageSize: 25, search: '' });
 const appChartsRequestOptions = ref<ResourceQueryOptions>({ enabled: false, polling: false });
@@ -61,7 +68,7 @@ function setDefaultAppChart() {
   const standard = items.find(ac => ac.meta.name === 'standard');
   props.updateBuildOptions({
     appChart: standard?.meta.name || items[0].meta.name
-  });
+  }, true);
 }
 // If no builder image is set from the source, default to the catalog's default or
 // its first entry. `custom` is a sentinel, not an image, so it is filtered out --
@@ -70,7 +77,7 @@ const setDefaultBuilderImage = () => {
   if (props.buildOptions.builderImage) return;
   const defaultBuilderImage = builderImagesData.value?.items?.find((bi: any) => bi.default)?.image || '';
   defaultBuilderImageForPlaceholder.value = defaultBuilderImage;
-  props.updateBuildOptions({ builderImage: defaultBuilderImage });
+  props.updateBuildOptions({ builderImage: defaultBuilderImage }, true);
 };
 // Watch for changes to the app charts and builder images and set defaults accordingly
 watch(appChartsData, setDefaultAppChart);
@@ -79,6 +86,8 @@ watch(
   () => props.modalOpen,
   (isOpen) => {
     if (isOpen) {
+      // Fresh open should derive selection from the form value, not a prior Custom choice.
+      useCustomBuilderImage.value = false;
       setDefaultAppChart();
       setDefaultBuilderImage();
     }
@@ -111,6 +120,10 @@ const allBuilderImages = computed(() => {
 });
 
 const selectedBuilderImage = computed(() => {
+  if (useCustomBuilderImage.value) {
+    return 'custom';
+  }
+
   return allBuilderImages.value.some(
     (bi) => bi.value === props.buildOptions.builderImage
   )
@@ -149,6 +162,14 @@ function validateDockerfilePathValue(value: string): string {
   return dockerfilePathError.value || '';
 }
 
+const sourcePathMessage = computed(() => {
+  const key = sourcePathError(props.buildOptions.sourcePath);
+
+  return key
+    ? t(`epinio.applications.steps.source.sourcePath.error.${ key }`)
+    : '';
+});
+
 const builderImageLabel = computed(() => props.buildOptions.builderImagesForbidden
   ? t('epinio.applications.steps.source.archive.builderimage.clusterDefault')
   : t('epinio.applications.steps.source.archive.builderimage.inputLabel'));
@@ -183,8 +204,12 @@ const buildModes = [
 
 function handleBuilderImageDropdownChange(value: string) {
   if (value === 'custom') {
-    props.updateBuildOptions({ builderImage: '' });
+    useCustomBuilderImage.value = true;
+    // Do not clear builderImage. Users often pick Custom to bump the current
+    // / default image version; clearing forced a paste that matched the catalog
+    // and snapped the dropdown back to Standard (EPINIO-811).
   } else {
+    useCustomBuilderImage.value = false;
     props.updateBuildOptions({ builderImage: value });
   }
 }
@@ -193,7 +218,7 @@ function handleBuilderImageDropdownChange(value: string) {
 
 <template>
     <div>
-      <div class="spacer source">
+      <div class="source">
         <trailhand-dropdown
           style="width: 100%"
           :options="(appChartsData?.items || []).map((ac) => ({ value: ac.meta.name, label: `${ac.meta.name} (${ac.shortDescription})` }))"
@@ -244,7 +269,28 @@ function handleBuilderImageDropdownChange(value: string) {
       </template>
 
       <template v-if="showBuilderImage">
-        <div class="spacer source builder-image">
+        <div class="spacer source">
+          <h4>{{ t('epinio.applications.steps.source.sourcePath.label') }}</h4>
+          <trailhand-text-input
+            style="width: 100%;"
+            :value="buildOptions.sourcePath"
+            data-testid="epinio_app-source_source-path"
+            :label="t('epinio.applications.steps.source.sourcePath.inputLabel')"
+            :placeholder="
+              t('epinio.applications.steps.source.sourcePath.placeholder')
+            "
+            @text-input-change="(e: CustomEvent) => {
+              updateBuildOptions({ sourcePath: e.detail.value });
+            }"
+          />
+          <p v-if="sourcePathMessage" class="error-message">
+            {{ sourcePathMessage }}
+          </p>
+        </div>
+      </template>
+
+      <template v-if="showBuilderImage">
+        <div class="spacer source option">
           <h4>Paketo Builder Image</h4>
           <trailhand-dropdown
             v-if="!buildOptions.builderImagesForbidden"
@@ -273,12 +319,25 @@ function handleBuilderImageDropdownChange(value: string) {
           />
         </div>
       </template>
+
+      <div v-if="!props.deployOnly && props.mode === 'create'" class="spacer source option">
+        <h4>{{ t('epinio.applications.steps.source.deployApplication.label') }}</h4>
+        <p>{{ t('epinio.applications.steps.source.deployApplication.tooltip') }}</p>
+        <trailhand-toggle-switch
+          name="deploy-toggle"
+          :right-label="t('epinio.applications.steps.source.deployApplication.inputLabel')"
+          left-label="" 
+          :checked="buildOptions.deploy" 
+          @toggle-change="(e: CustomEvent) => { updateBuildOptions({ deploy: e.detail.checked }); }"
+        >
+        </trailhand-toggle-switch>
+      </div>
     </div>
 </template>
 
 
 <style lang="scss" scoped>
-.builder-image {
+.option {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;

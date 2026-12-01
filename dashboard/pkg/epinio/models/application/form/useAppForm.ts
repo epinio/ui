@@ -2,6 +2,7 @@ import { ref, computed, Ref } from "vue";
 import { AppForm, App, AppManifest, AppFormSource, AppFormBuildOptions, AppFormDetails, AppFormBindings } from "../ui-types";
 import { toAppForm } from "../mappers";
 import { APPLICATION_SOURCE_TYPE, APPLICATION_BUILD_MODE } from "../../../types";
+import { sourcePathError } from "../../../utils/appPath";
 import { ChartSetting } from "models/catalogservice/ui-types";
 
 export interface FormState {
@@ -14,6 +15,9 @@ export interface FormState {
     buildOptions: {
         dirty: Ref<boolean>;
         valid: Ref<boolean>;
+        // A setting that changes the built image moved, so the app must be
+        // rebuilt even when its source did not change.
+        rebuild: Ref<boolean>;
     };
     details: {
         dirty: Ref<boolean>;
@@ -41,7 +45,7 @@ interface UseAppFormReturn {
     };
 }
 
-export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
+export function useAppForm(mode: Ref<'create' | 'edit'>, deployOnly: Ref<boolean>, initialApp: Ref<App | null>): UseAppFormReturn {
     const form = ref<AppForm>(initEmptyForm());
     const initialForm = ref<AppForm>(initEmptyForm());
 
@@ -52,7 +56,9 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
             source: {
                 type: 'folder'
             },
-            buildOptions: {},
+            buildOptions: {
+                deploy: true
+            },
             details: {
                 namespace: '',
                 name: '',
@@ -82,6 +88,9 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
     });
 
     const isSourceValid = computed(() => {
+        // if deployOnly is true, this is an app build being deployed, so the source has already been validated
+        if (deployOnly.value && (initialApp.value?.builtImageUrl || initialApp.value?.imageUrl)) return true;
+
         switch (form.value.source.type) {
             case APPLICATION_SOURCE_TYPE.ARCHIVE:
             case APPLICATION_SOURCE_TYPE.FOLDER:
@@ -105,6 +114,23 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
 
     const isBuildOptionsDirty = computed(() => {
         return JSON.stringify(form.value.buildOptions) !== JSON.stringify(initialForm.value.buildOptions);
+    });
+
+    // The app chart and the deploy toggle are left out: changing them does
+    // not change what gets built.
+    const rebuildSettings = [
+        'buildMode',
+        'builderImage',
+        'dockerfilePath',
+        'sourcePath',
+    ] as const;
+    const isRebuildNeeded = computed(() => {
+        const now = form.value.buildOptions;
+        const before = initialForm.value.buildOptions;
+
+        return rebuildSettings.some((key) => {
+            return (now[key] || '').trim() !== (before[key] || '').trim();
+        });
     });
 
     const isBuildOptionsValid = computed(() => {
@@ -138,6 +164,8 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
         // resolves its own default (request, then app CR, then default CR, then env).
         const hasBuilderImage = form.value.buildOptions.buildMode === APPLICATION_BUILD_MODE.BUILDPACK
             && (!!form.value.buildOptions.builderImage || !!form.value.buildOptions.builderImagesForbidden);
+        const buildpackValid = hasBuilderImage
+            && !sourcePathError(form.value.buildOptions.sourcePath);
 
         switch (form.value.source.type) {
             case APPLICATION_SOURCE_TYPE.ARCHIVE:
@@ -146,7 +174,7 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
                     const dockerfileValid = validateDockerfilePathValue(form.value.buildOptions.dockerfilePath || '');
                     return !!form.value.buildOptions.dockerfilePath && dockerfileValid;
                 }
-                return hasBuilderImage;
+                return buildpackValid;
             case APPLICATION_SOURCE_TYPE.CONTAINER_URL:
             return true;
             case APPLICATION_SOURCE_TYPE.GIT_URL:
@@ -154,14 +182,14 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
                     const dockerfileValid = validateDockerfilePathValue(form.value.buildOptions.dockerfilePath || '');
                     return !!form.value.buildOptions.dockerfilePath && dockerfileValid;
                 }
-                return hasBuilderImage;
+                return buildpackValid;
             case APPLICATION_SOURCE_TYPE.GIT_HUB:
             case APPLICATION_SOURCE_TYPE.GIT_LAB:
                 if (form.value.buildOptions.buildMode === APPLICATION_BUILD_MODE.DOCKERFILE) {
                     const dockerfileValid = validateDockerfilePathValue(form.value.buildOptions.dockerfilePath || '');
                     return !!form.value.buildOptions.dockerfilePath && dockerfileValid;
                 }
-                return hasBuilderImage;
+                return buildpackValid;
             default:
                 return false;
         }
@@ -230,6 +258,7 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
 
     function clearForm() {
         form.value = structuredClone(initEmptyForm());
+        initialForm.value = structuredClone(initEmptyForm());
     }
 
     function resetForm() {
@@ -250,11 +279,17 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
         };
     }
 
-    function updateBuildOptions(newBuildOptions: Partial<AppFormBuildOptions>) {
+    function updateBuildOptions(newBuildOptions: Partial<AppFormBuildOptions>, setInitial = false) {
         form.value.buildOptions = {
             ...form.value.buildOptions,
             ...newBuildOptions
         };
+        if (setInitial) {
+            initialForm.value.buildOptions = {
+                ...initialForm.value.buildOptions,
+                ...newBuildOptions
+            };
+        }
     }
 
     function updateDetails(newDetails: Partial<AppFormDetails>) {
@@ -290,7 +325,8 @@ export function useAppForm(mode: Ref<'create' | 'edit'>): UseAppFormReturn {
             },
             buildOptions: {
                 dirty: isBuildOptionsDirty,
-                valid: isBuildOptionsValid
+                valid: isBuildOptionsValid,
+                rebuild: isRebuildNeeded,
             },
             details: {
                 dirty: isDetailsDirty,

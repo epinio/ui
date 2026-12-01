@@ -138,10 +138,10 @@ const _actionMenuCache = new Map<string, any>();
  * Transforms epinio string action names into callable functions
  * so the action-menu web component can invoke them.
  */
-export function makeActionMenu(row: any): HTMLElement {
+export function makeActionMenu(row: any, tableId?: string): HTMLElement {
   ensureActionMenuCaptureListener();
 
-  const id = row.id ?? row.meta?.name;
+  const id = `${row.id ?? row.meta?.name ?? ''}${tableId ? `-${tableId}` : ''}`;
   let el = id ? _actionMenuCache.get(id) : null;
 
   if (!el) {
@@ -280,6 +280,7 @@ export function stateToTagVariant(state: string): string {
     case 'running':
     case 'ready':
     case 'deployed':
+    case 'built':
     case 'available': return 'success';
     case 'error': return 'error';
     case 'notready':
@@ -300,15 +301,13 @@ export function stateToTagVariant(state: string): string {
 export function stateToIcon(state: string): string {
   switch (state) {
     case 'running':
-    case 'ready':
-    case 'available':
     case 'deployed': return 'rocket';
     case 'notready':
-    case 'uninstalled':
     case 'not-ready': return 'warning';
     case 'error':
     case 'fail': return 'error';
-    case 'building': return 'tools';
+    case 'building':
+    case 'built': return 'tools';
     case 'staging':
     case 'deploying': return 'info';
     case 'created': return 'gear';
@@ -318,19 +317,14 @@ export function stateToIcon(state: string): string {
 
 /**
  * Creates a trailhand-tag element representing an application's current state.
- *
- * Note that state is an optional parameter; some tables store status in the
- * state property, while others store it in the status property.
  */
-export function makeStateTag(row: any, state?: string): HTMLElement {
+export function makeStateTag(row: any): HTMLElement {
   const tag = document.createElement('trailhand-tag') as any;
-  const value = state ?? row.status;
-
 
   tag.label = row.stateDisplay || '';
-  tag.variant = stateToTagVariant(value);
+  tag.variant = stateToTagVariant(row.status);
   tag.size = 'md';
-  tag.icon = stateToIcon(value);
+  tag.icon = stateToIcon(row.status);
 
   return tag;
 }
