@@ -82,7 +82,13 @@ func (a *epinioAuth) Login(c echo.Context) error {
 	if authType == "local" && localPassword != "" {
 		if cookieErr := a.establishEpinioSessionCookies(c, username, localPassword); cookieErr != nil {
 			log.Warnf("failed to establish epinio session cookies: %v", cookieErr)
-			return echo.NewHTTPError(http.StatusUnauthorized, "failed to establish epinio session")
+			// Older epinio-server without /api/v1/auth/login — keep Jetstream login working.
+			if isEpinioAuthLoginUnavailable(cookieErr) {
+				log.Warn("epinio-server has no session login endpoint; continuing without EPINIO_SESSION")
+			} else {
+				// Distinct from credential failure (already passed): do not return 401.
+				return echo.NewHTTPError(http.StatusBadGateway, "epinio server session unavailable (credentials were accepted)")
+			}
 		}
 	}
 
@@ -215,6 +221,31 @@ func (a *epinioAuth) verifyLocalLoginCreds(username, password string) error {
 
 }
 
+// epinioLoginStatusError is returned when epinio-server responds to /api/v1/auth/login
+// with a non-OK status (used to detect older servers missing the route).
+type epinioLoginStatusError struct {
+	status int
+}
+
+func (e *epinioLoginStatusError) Error() string {
+	return fmt.Sprintf("epinio login returned %d", e.status)
+}
+
+func isEpinioAuthLoginUnavailable(err error) bool {
+	var statusErr *epinioLoginStatusError
+	if !errors.As(err, &statusErr) {
+		return false
+	}
+	return statusErr.status == http.StatusNotFound || statusErr.status == http.StatusMethodNotAllowed
+}
+
+// forwardEpinioSessionCookie copies only EPINIO_SESSION onto the outbound request.
+func forwardEpinioSessionCookie(from echo.Context, to *http.Request) {
+	if cookie, err := from.Cookie("EPINIO_SESSION"); err == nil && cookie != nil && cookie.Value != "" {
+		to.AddCookie(&http.Cookie{Name: "EPINIO_SESSION", Value: cookie.Value})
+	}
+}
+
 // establishEpinioSessionCookies calls the Epinio server login endpoint and
 // forwards Set-Cookie headers to the browser (EPINIO-837).
 func (a *epinioAuth) establishEpinioSessionCookies(c echo.Context, username, password string) error {
@@ -246,7 +277,7 @@ func (a *epinioAuth) establishEpinioSessionCookies(c echo.Context, username, pas
 	defer res.Body.Close()
 
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("epinio login returned %d", res.StatusCode)
+		return &epinioLoginStatusError{status: res.StatusCode}
 	}
 
 	for _, cookie := range res.Cookies() {
@@ -278,9 +309,7 @@ func (a *epinioAuth) CookieLogin(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 	// Forward only the Epinio session cookie — never the full Jetstream/Stratos cookie jar.
-	if epinioSession, err := c.Cookie("EPINIO_SESSION"); err == nil && epinioSession != "" {
-		req.AddCookie(&http.Cookie{Name: "EPINIO_SESSION", Value: epinioSession})
-	}
+	forwardEpinioSessionCookie(c, req)
 
 	h := a.p.GetHttpClientForRequest(req, epinioEndpoint.SkipSSLValidation)
 	res, err := h.Do(req)
