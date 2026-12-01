@@ -12,6 +12,7 @@ import { ListResourceRequestParams, ResourceQueryOptions } from '../../models/re
 import { debounce } from 'lodash';
 import { AppFormBuildOptions, AppFormDetails } from '../../models/application/ui-types';
 import { isForbidden } from '../../utils/errors';
+import { sourcePathError } from '../../utils/appPath';
 
 const store = useStore();
 
@@ -161,6 +162,14 @@ function validateDockerfilePathValue(value: string): string {
   return dockerfilePathError.value || '';
 }
 
+const sourcePathMessage = computed(() => {
+  const key = sourcePathError(props.buildOptions.sourcePath);
+
+  return key
+    ? t(`epinio.applications.steps.source.sourcePath.error.${ key }`)
+    : '';
+});
+
 const builderImageLabel = computed(() => props.buildOptions.builderImagesForbidden
   ? t('epinio.applications.steps.source.archive.builderimage.clusterDefault')
   : t('epinio.applications.steps.source.archive.builderimage.inputLabel'));
@@ -209,7 +218,7 @@ function handleBuilderImageDropdownChange(value: string) {
 
 <template>
     <div>
-      <div class="spacer source">
+      <div class="source">
         <trailhand-dropdown
           style="width: 100%"
           :options="(appChartsData?.items || []).map((ac) => ({ value: ac.meta.name, label: `${ac.meta.name} (${ac.shortDescription})` }))"
@@ -255,6 +264,27 @@ function handleBuilderImageDropdownChange(value: string) {
           />
           <p v-if="dockerfilePathError" class="error-message">
             {{ dockerfilePathError }}
+          </p>
+        </div>
+      </template>
+
+      <template v-if="showBuilderImage">
+        <div class="spacer source">
+          <h4>{{ t('epinio.applications.steps.source.sourcePath.label') }}</h4>
+          <trailhand-text-input
+            style="width: 100%;"
+            :value="buildOptions.sourcePath"
+            data-testid="epinio_app-source_source-path"
+            :label="t('epinio.applications.steps.source.sourcePath.inputLabel')"
+            :placeholder="
+              t('epinio.applications.steps.source.sourcePath.placeholder')
+            "
+            @text-input-change="(e: CustomEvent) => {
+              updateBuildOptions({ sourcePath: e.detail.value });
+            }"
+          />
+          <p v-if="sourcePathMessage" class="error-message">
+            {{ sourcePathMessage }}
           </p>
         </div>
       </template>

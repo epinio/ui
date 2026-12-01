@@ -89,7 +89,11 @@ function mountBuildOptions(initialBuilderImage = DEFAULT_IMAGE) {
 
   const builderDropdown = () =>
     wrapper.findAllComponents(TrailhandDropdown).find((c) => c.props('label') === 'Builder Image');
-  const builderTextInput = () => wrapper.findComponent(TrailhandTextInput);
+  const builderTextInput = () => wrapper
+    .findAllComponents(TrailhandTextInput)
+    .find((c) => {
+      return c.attributes('data-testid') === 'epinio_app-source_builder-value';
+    })!;
 
   const chooseFromDropdown = async (value: string) => {
     builderDropdown()!.vm.$emit('dropdown-change', { detail: { value } });

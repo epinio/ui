@@ -351,6 +351,14 @@ epinio:
             absolute: Absolute paths are not allowed
             parent: Paths must not contain '..'
             chars: "Only letters, digits, '.', '_', '-', and '/' are allowed"
+        sourcePath:
+          label: Source Path
+          inputLabel: Source Path
+          placeholder: Leave empty to build from the repository root
+          error:
+            absolute: Absolute paths are not allowed
+            parent: Paths must not contain '..'
+            chars: "Only letters, digits, '.', '_', '-', and '/' are allowed"
         deployApplication:
           label: Deploy Application
           inputLabel: Deploy Application

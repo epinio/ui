@@ -73,6 +73,8 @@ const since = ref<string | null>(null); // Duration like "1h", "30m", "24h"
 const sinceTime = ref<string | null>(null); // ISO datetime string from native input
 
 // Container filtering state
+// Filled from the container names on incoming log lines; the server has no
+// endpoint that lists an app's pods.
 const availableContainers = ref<ContainerInfo[]>([]);
 const selectedContainers = ref<Set<string>>(new Set());
 const excludedContainers = ref<Set<string>>(new Set());
@@ -96,7 +98,6 @@ const timestamps = logPrefs.timestamps;
 const wrap = ref<boolean>(logPrefs.wrap);
 
 onMounted(async () => {
-  await fetchContainers();
   await connect();
   let boundUpdateFollowing = updateFollowing.bind(body);
   body.value.addEventListener('scroll', boundUpdateFollowing);
@@ -475,59 +476,6 @@ const applyFilters = async () => {
 };
 
 // Container filtering functions
-const fetchContainers = async () => {
-  loadingContainers.value = true;
-  try {
-    const namespace = props.application?.meta?.namespace;
-    const appName = props.application?.meta?.name;
-
-    if (!namespace || !appName) {
-      console.warn('Missing namespace or app name for container fetch');
-      return;
-    }
-
-    const res = await store.dispatch('epinio/request', {
-      opt: { url: `/api/v1/namespaces/${ namespace }/applications/${ appName }/pods` }
-    });
-
-    const containers: ContainerInfo[] = [];
-
-    if (res && res.data) {
-      for (const pod of res.data) {
-        const podName = pod.name;
-
-        // Add main containers
-        if (pod.containers) {
-          for (const container of pod.containers) {
-            containers.push({
-              name: container.name,
-              podName,
-              isInitContainer: false,
-            });
-          }
-        }
-
-        // Add init containers
-        if (pod.init_containers) {
-          for (const container of pod.init_containers) {
-            containers.push({
-              name: container.name,
-              podName,
-              isInitContainer: true,
-            });
-          }
-        }
-      }
-    }
-
-    availableContainers.value = containers;
-  } catch (e) {
-    console.error('Error fetching containers:', e);
-  } finally {
-    loadingContainers.value = false;
-  }
-};
-
 const isSidecar = (containerName: string): boolean => {
   const sidecarPrefixes = ['linkerd-', 'istio-'];
   return sidecarPrefixes.some(prefix => containerName.startsWith(prefix));
