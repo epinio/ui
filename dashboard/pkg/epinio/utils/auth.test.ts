@@ -47,7 +47,7 @@ describe('epinioAuth (EPINIO-837 server session)', () => {
     });
 
     assignMock = jest.fn();
-    // @ts-ignore — stub location.assign for OIDC start
+    // @ts-expect-error — stub location.assign for OIDC start
     delete (window as any).location;
     // Same-origin with epinio API → cookie session path
     (window as any).location = { ...originalLocation, origin: 'https://epinio.example', assign: assignMock };

@@ -5,7 +5,7 @@
  * Cross-origin Rancher extension: keep Basic / Dex Bearer (cookies are unreliable cross-site).
  */
 
-import { User, UserManager } from 'oidc-client-ts';
+import { UserManager } from 'oidc-client-ts';
 import { base64Encode } from '@shell/utils/crypto';
 
 export enum EpinioAuthTypes {
