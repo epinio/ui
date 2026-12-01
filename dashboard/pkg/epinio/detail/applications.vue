@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, watch, Ref } from 'vue';
+import { ref, computed, Ref } from 'vue';
 import { useStore } from 'vuex';
 import day from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useRouter } from 'vue-router';
 import { formatSi } from '../utils/units';
-import { EPINIO_TYPES } from '../types';
 import Tabs from '../components/application/Tabs.vue';
 import Banner from '@components/Banner/Banner.vue';
 import {
@@ -14,35 +13,28 @@ import {
   makeCommitShaCell,
   makeCommitAuthorCell,
 } from '../utils/table-formatters';
-import ServiceInstanceModal from '../components/service/ServiceInstanceModal.vue';
-import ServiceDeleteModal from '../components/service/ServiceDeleteModal.vue';
-import ConfigurationModal from '../components/configuration/ConfigurationModal.vue';
-import ConfigurationDeleteModal from '../components/configuration/ConfigurationDeleteModal.vue';
 import AppModal from '../components/application/AppModal.vue';
 import ExportAppModal from '../dialog/ExportAppModal.vue';
 import AppDeleteModal from '../components/application/AppDeleteModal.vue';
 import InstanceErrorModal from '../dialog/InstanceErrorModal.vue';
 import { useApplication } from '../queries/useApplicationQueries';
-import { toAppSourceDetails, toAppForm } from '../models/application/mappers';
-import { ListResourceRequestParams, ResourceQueryOptions, ResourceTableRow } from '../models/resource/ui-types';
-import { ServiceInstance } from '../models/service/ui-types';
-import { ConfigurationResponse } from '../models/configuration/ui-types';
+import { toAppForm } from '../models/application/mappers';
+import { ResourceQueryOptions, ResourceTableRow } from '../models/resource/ui-types';
 import { GitProxyGitRepo, GitProxyGitBranch, GitProxyGitCommit } from '../models/gitproxy/ui-types';
-import { debounce } from 'lodash';
-import { useNamespacedServices } from '../queries/useServiceQueries';
-import { useNamespacedConfigurations } from '../queries/useConfigurationQueries';
 import { useUser } from '../queries/useUserQueries';
 import { App, AppForm, AppPodInfo } from '../models/application/ui-types';
 import { showAppShell } from '../models/application/actions/shell';
 import { showAppLog, showStagingLog } from '../models/application/actions/logs';
 import { restageApp, restartApp } from '../models/application/actions/restage';
-import { makeNameLinks, makeEmptyCell } from '../utils/table-formatters';
 import { useGitConfig } from '../queries/useGitConfigQueries';
 import { useGitBaseUrl, useGitProxyUserType, useGitProxyRepos, useGitProxyBranches, useGitProxyCommits } from '../queries/useGitProxyQueries';
 import { useRoute } from 'vue-router';
 import AppDetailErrors from '../components/application/AppDetailErrors.vue';
 import InstancesCard from './InstancesCard.vue';
 import TimingsCard from './TimingsCard.vue';
+import SourceCard from './SourceCard.vue';
+import ServicesTable from './ServicesTable.vue';
+import ConfigsTable from './ConfigsTable.vue';
 
 day.extend(relativeTime);
 
@@ -58,14 +50,6 @@ const appDeleteModal = ref<InstanceType<typeof AppDeleteModal> | null>(null);
 
 // Instance modal
 const instanceErrorModal = ref<InstanceType<typeof InstanceErrorModal> | null>(null)
-
-// Service modals
-const serviceModal = ref<InstanceType<typeof ServiceInstanceModal> | null>(null);
-const serviceDeleteModal = ref<InstanceType<typeof ServiceDeleteModal> | null>(null);
-
-// Configuration modals
-const configModal = ref<InstanceType<typeof ConfigurationModal> | null>(null);
-const configDeleteModal = ref<InstanceType<typeof ConfigurationDeleteModal> | null>(null);
 
 // Fetch user for permissions
 const { data: user } = useUser(store);
@@ -144,45 +128,6 @@ const resourceTabs = ref([
   }
 ]);
 
-// Fetch services for table
-const servicesRequestParams = ref<ListResourceRequestParams>({
-  page: 1,
-  pageSize: 10,
-  search: '',
-  app: route.params.id as string,
-});
-const requestOptions = ref<ResourceQueryOptions>({
-  enabled: true,
-  polling: true,
-  isTablePagination: true,
-});
-const servicesSearchQuery = ref<string>('');
-watch(servicesSearchQuery, (newQuery) => {
-  onServicesSearch(newQuery);
-});
-const onServicesSearch = debounce(async (query: string) => {
-  servicesRequestParams.value.page = 1;
-  servicesRequestParams.value.search = query;
-}, 500);
-const {data: services, isLoading: isLoadingServices} = useNamespacedServices(store, route.params.namespace as string, servicesRequestParams, requestOptions);
-
-// Fetch configurations for table
-const configurationsRequestParams = ref<ListResourceRequestParams>({
-  page: 1,
-  pageSize: 10,
-  search: '',
-  app: route.params.id as string,
-});
-const configurationsSearchQuery = ref<string>('');
-watch(configurationsSearchQuery, (newQuery) => {
-  onConfigurationsSearch(newQuery);
-});
-const onConfigurationsSearch = debounce(async (query: string) => {
-  configurationsRequestParams.value.page = 1;
-  configurationsRequestParams.value.search = query;
-}, 500);
-const {data: configurations, isLoading: isLoadingConfigurations} = useNamespacedConfigurations(store, route.params.namespace as string, configurationsRequestParams, requestOptions);
-
 // Permissions for various app actions
 const canEditApp = computed(() => {
   return user.value?.permissions?.app_update || user.value?.permissions?.app_write || user.value?.permissions?.app;
@@ -222,32 +167,32 @@ const appAvailableActions = computed(() => {
     label: 'App Shell',
     action: () => showAppShell(store, application.value),
     enabled: canExecApp.value && application.value.status === 'running',
-    visible: canExecApp.value,
+    visible: canExecApp.value && application.value.status === 'running',
   }, {
     label: 'App Logs',
     action: () => showAppLog(store, application.value),
     enabled: canLogsApp.value && (application.value.status === 'running' || application.value.status === 'error'),
-    visible: canLogsApp.value,
+    visible: canLogsApp.value && (application.value.status === 'running' || application.value.status === 'error'),
   }, {
     label: 'Last Build Logs',
     action: () => showStagingLog(store, application.value),
     enabled: canLogsApp.value && !!application.value.stageId,
-    visible: canLogsApp.value,
+    visible: canLogsApp.value && !!application.value.stageId,
   }, {
     label: 'Export',
     action: () => exportAppModal.value?.openExport(application.value),
     enabled: canExportApp.value && application.value.status === 'running',
-    visible: canExportApp.value,
+    visible: canExportApp.value && application.value.status === 'running',
   }, {
     label: 'Restage',
     action: () => restageApp(store, application.value),
     enabled: canStageApp.value && application.value.canRetryBuild,
-    visible: canStageApp.value,
+    visible: canStageApp.value && application.value.canRetryBuild,
   }, {
     label: 'Restart',
     action: () => restartApp(store, application.value),
     enabled: canRestartApp.value && application.value.status === 'running',
-    visible: canRestartApp.value,
+    visible: canRestartApp.value && application.value.status === 'running',
   }, {
     label: isDeployedApp.value ? 'Edit' : 'Deploy',
     action: () => openEditAppModal(application.value, !isDeployedApp.value),
@@ -343,179 +288,6 @@ const instanceRows = computed(() => {
   return instances;
 });
 
-// Columns for the services table
-const serviceColumns = [
-  {
-    field: 'stateDisplay',
-    label: 'State',
-    width: '100px',
-    formatter: (_v: any, row: ServiceInstance) => makeStateTag(row)
-  },
-  {
-    field: 'nameDisplay',
-    label: 'Name',
-    formatter: (_v: any, row: ServiceInstance) => {
-      const el = document.createElement('a');
-
-      el.textContent = row.meta?.name || '';
-      el.style.cursor = 'pointer';
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        serviceModal.value?.openView(row);
-      });
-
-      return el;
-    }
-  },
-  {
-    field: 'catalogService',
-    label: 'Catalog Service',
-    sortable: false,
-    formatter: (_v: any, row: ServiceInstance) => makeNameLinks(
-      [row.catalogService],
-      { cluster: store.getters['clusterId'], resource: EPINIO_TYPES.CATALOG_SERVICE },
-      router
-    )
-  },
-  {
-    field: 'catalogServiceVersion',
-    label: 'Catalog Service Version'
-  },
-  {
-    field: 'meta.createdAt',
-    label: 'Age',
-    formatter: 'age'
-  }
-];
-
-// Service actions and display logic
-const canEditService = computed(() => {
-  return user.value?.permissions?.service_write || user.value?.permissions?.service;
-});
-const canDeleteService = canEditService;
-const openDeleteServiceModal = (service: ServiceInstance) => {
-  serviceDeleteModal.value?.openDelete(service);
-};
-const openEditServiceModal = (service: ServiceInstance) => {
-  serviceModal.value?.openEdit(service);
-};
-const displayServiceRows = computed(() => {
-  if (!services.value) {
-    return [];
-  }
-
-  // Add custom namespace delete action to replace the built in rancher shell flow.
-  // Gate by namespace write perms so view-only / app-only roles don't see Delete.
-  const rows: ResourceTableRow<ServiceInstance>[] = (services.value.items ?? []).map((s) => ({
-    ...s,
-    id: s.meta.name, // stable, unique per namespace
-    availableActions: [
-      {
-        label: 'Edit',
-        action: () => openEditServiceModal(s),
-        enabled: canEditService.value,
-        visible: canEditService.value,
-      },
-      {
-        label: 'Delete',
-        action: () => openDeleteServiceModal(s),
-        enabled: canDeleteService.value,
-        visible: canDeleteService.value,
-        danger: true,
-      },
-    ],
-    canDelete: canDeleteService.value,
-  }));
-  return rows;
-});
-
-// Columns for the configurations table
-const configurationColumns = [
-  {
-    field: 'nameDisplay',
-    label: 'Name',
-    width: '200px',
-    formatter: (_v: any, row: ConfigurationResponse) => {
-      const el = document.createElement('a');
-
-      el.textContent = row.meta?.name || '';
-      el.style.cursor = 'pointer';
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        configModal.value?.openView(row);
-      });
-
-      return el;
-    }
-  },
-  {
-    field: 'configuration.origin',
-    label: 'Service',
-    width: '150px',
-    sortable: false,
-  },
-  {
-    field: 'configuration.variableCount',
-    label: 'No. of Variables',
-    width: '150px'
-  },
-  {
-    field: 'configuration.user',
-    label: 'Created By',
-    width: '150px',
-    formatter: (_v: any, row: ConfigurationResponse) => row.configuration?.user || makeEmptyCell()
-  },
-  {
-    field: 'meta.createdAt',
-    label: 'Age',
-    width: '50px',
-    formatter: 'age'
-  }
-];
-
-// Configuration actions and display logic
-const canEditConfiguration = computed(() => {
-  return user.value?.permissions?.service_write || user.value?.permissions?.service;
-});
-const canDeleteConfiguration = canEditConfiguration;
-const openDeleteConfigurationModal = (configuration: ConfigurationResponse) => {
-  configDeleteModal.value?.openDelete(configuration);
-};
-const openEditConfigurationModal = (configuration: ConfigurationResponse) => {
-  configModal.value?.openEdit(configuration);
-};
-const displayConfigurationRows = computed(() => {
-  if (!configurations.value) {
-    return [];
-  }
-
-  // Add custom namespace delete action to replace the built in rancher shell flow.
-  // Gate by namespace write perms so view-only / app-only roles don't see Delete.
-  const rows: ResourceTableRow<ConfigurationResponse>[] = (configurations.value.items ?? []).map((c) => ({
-    ...c,
-    id: c.meta.name, // stable, unique per namespace
-    availableActions: [
-      {
-        label: 'Edit',
-        action: () => openEditConfigurationModal(c),
-        enabled: canEditConfiguration.value && !c.configuration.origin,
-        visible: canEditConfiguration.value && !c.configuration.origin,
-      },
-      {
-        label: 'Delete',
-        action: () => openDeleteConfigurationModal(c),
-        enabled: canDeleteConfiguration.value,
-        visible: canDeleteConfiguration.value,
-        danger: true,
-      },
-    ],
-    canDelete: canDeleteConfiguration.value,
-  }));
-  return rows;
-});
-
 function formatMetricValue(value: unknown, row: { metricsOk?: boolean }) {
   if (row.metricsOk === false) {
     return t('epinio.intro.metrics.notAvailableShort');
@@ -540,10 +312,10 @@ const gitConfig = computed(() => {
 });
 
 // Fetch git config details if needed for use in git requests
-const gitConfigRequestOptions = ref<ResourceQueryOptions>({
+const gitConfigRequestOptions = computed<ResourceQueryOptions>(() => ({
   enabled: !!appFormData.value && !!gitConfig.value && (sourceType.value === 'github' || sourceType.value === 'gitlab'),
   polling: false,
-});
+}));
 const {data: selectedGitConfig} = useGitConfig(store, appFormData.value?.source[sourceType.value as 'github' | 'gitlab']?.gitConfig || '', gitConfigRequestOptions);
 
 // Compute the base URL for the selected git provider using the fetched git config
@@ -637,11 +409,6 @@ const selectedCommit = computed(() => {
   return gitCommits.value?.find(commit => commit.sha === gitCommit.value) || null;
 });
 
-function formatURL(str: string) {
-  const matchGit = str.match('^(https|git)(:\/\/|@)([^\/:]+)[\/:]([^\/:]+)\/(.+)(.git)*$'); // eslint-disable-line no-useless-escape
-  return `${matchGit?.[4]}/${matchGit?.[5]}`;
-}
-
 // Git commits table columns for display in the UI
 const gitCommitsColumns = computed(() => [
   {
@@ -692,18 +459,16 @@ const gitCommitRows = computed(() => {
   if (!gitCommits.value) {
     return [];
   }
-  // Add custom namespace delete action to replace the built in rancher shell flow.
-  // Gate by namespace write perms so view-only / app-only roles don't see Delete.
   const rows: ResourceTableRow<GitProxyGitCommit>[] = (gitCommits.value ?? []).map((c) => ({
     ...c,
     id: c.sha, // stable, unique per namespace
     availableActions: [{
-      label: 'Redeploy',
+      label: isDeployedApp.value ? 'Redeploy' : 'Deploy',
       action: () => {
         if (!application.value) {
           return;
         }
-        appModal.value?.openEdit(application.value, c.commitId)
+        appModal.value?.openEdit(application.value, c.commitId, !isDeployedApp.value)
       },
       enabled: canEditApp.value && !!application.value && c.commitId !== application.value?.origin.git?.revision,
       visible: canEditApp.value && !!application.value && c.commitId !== application.value?.origin.git?.revision,
@@ -712,26 +477,13 @@ const gitCommitRows = computed(() => {
   return rows;
 });
 
-
-function formatDate(date: string, from: boolean) {
-  return from ? day(date).fromNow() : day(date).format('DD MMM YYYY');
-}
-
 function handleDeleted() {
   // navigate back to the applications list after deletion
-  store.$router.push({
+  router.push({
     name: 'epinio-c-cluster-applications',
-    params: store.$router.currentRoute.params,
+    params: route.params,
   });
 }
-
-const appSourceDetails = computed(() => {
-  if (!appFormData.value) {
-    return null;
-  }
-
-  return toAppSourceDetails(appFormData.value, t);
-});
 
 </script>
 
@@ -804,12 +556,10 @@ const appSourceDetails = computed(() => {
     </div>
 
     <div
-      v-if="application?.deployment || application?.imageUrl"
+      v-if="application"
       class="deployment"
     >
-      <h3
-        v-if="application?.deployment || application?.imageUrl"
-      >
+      <h3>
         {{ t('epinio.applications.detail.deployment.label') }}
       </h3>
       <!-- Source information -->
@@ -826,65 +576,12 @@ const appSourceDetails = computed(() => {
                 :application="application"
               />
             </div>
-            
-            <trailhand-card v-if="appSourceDetails" variant="info" class="dashboard-card simple-box">
-              <div slot="title" class="deployment__origin__list" >
-                <table>
-                  <tbody>
-                    <tr>
-                      <td class="origin-prop">
-                        {{ t('epinio.applications.detail.deployment.details.origin') }}
-                      </td>
-                      <td class="origin-value">
-                        {{ appSourceDetails.label }}
-                      </td>
-                    </tr>
-                    <tr v-for="d of appSourceDetails.details" :key="d.label">
-                      <td class="origin-prop">{{ d.label }}</td>
-                      <td v-if="d.value && d.value.startsWith('http')" class="origin-value">
-                        <a
-                          :href="d.value"
-                          target="_blank"
-                          class="origin-link"
-                        >{{ formatURL(d.value) }}</a>
-                      </td>
-                      <td v-else-if="selectedCommit && d.value && d.value.match(/^[a-f0-9]{40}$/)" class="origin-value">
-                        <a
-                          :href="`${selectedCommit.htmlUrl}/commit/${d.value}`"
-                          target="_blank"
-                          class="origin-link"
-                        >{{ d.value }}</a>
-                      </td>
-                      <td v-else class="origin-value">{{ d.value }}</td>
-                    </tr>
-                    <tr v-if="selectedRepo && selectedRepo.createdAt">
-                      <td class="origin-prop">
-                        {{ t('epinio.applications.detail.deployment.details.git.created') }}
-                      </td>
-                      <td class="origin-value">
-                        {{ formatDate(selectedRepo.createdAt, false) }}
-                      </td>
-                    </tr>
-                    <tr v-if="selectedRepo && (selectedRepo.updatedAt || selectedRepo.lastActivityAt)">
-                      <td class="origin-prop">
-                        {{ t('epinio.applications.detail.deployment.details.git.updated') }}
-                      </td>
-                      <td class="origin-value">
-                        {{ formatDate(selectedRepo.updatedAt || selectedRepo.lastActivityAt || '', true) }}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="origin-prop">
-                        {{ t('epinio.applications.tableHeaders.deployedBy') }}
-                      </td>
-                      <td class="origin-value">
-                        {{ application.deployment?.username }}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </trailhand-card>
+            <SourceCard 
+              :application="application"
+              :appFormData="appFormData"
+              :selectedCommit="selectedCommit"
+              :selectedRepo="selectedRepo"
+            />
           </div>
         </template>
         <template #gitCommits>
@@ -923,54 +620,14 @@ const appSourceDetails = computed(() => {
           />
         </template>
         <template #services>
-          <div class="search-container">
-            <trailhand-text-input
-              :value="servicesSearchQuery"
-              placeholder="Search..."
-              @text-input-change="(e: CustomEvent) => servicesSearchQuery = e.detail.value"
-            ></trailhand-text-input>
-          </div>
-          <trailhand-table
-            :ref="(el: any) => { if (el) el.renderActions = makeActionMenu; }"
-            :rows="displayServiceRows"
-            :columns="serviceColumns"
-            :searchable="false"
-            :server-side="true"
-            :total-items="services?.totalItems ?? 0"
-            :current-page="servicesRequestParams.page"
-            :loading="isLoadingServices"
-            key-field="id"
-            @page-change="(e: CustomEvent) => { servicesRequestParams.page = e.detail.page; }"
-          />
+          <ServicesTable />
         </template>
         <template #configs>
-          <div class="search-container">
-            <trailhand-text-input
-              :value="configurationsSearchQuery"
-              placeholder="Search..."
-              @text-input-change="(e: CustomEvent) => configurationsSearchQuery = e.detail.value"
-            ></trailhand-text-input>
-          </div>
-          <trailhand-table
-            :ref="(el: any) => { if (el) el.renderActions = makeActionMenu; }"
-            :rows="displayConfigurationRows"
-            :columns="configurationColumns"
-            :searchable="false"
-            :server-side="true"
-            :total-items="configurations?.totalItems ?? 0"
-            :current-page="configurationsRequestParams.page"
-            :loading="isLoadingConfigurations"
-            key-field="id"
-            @page-change="(e: CustomEvent) => { configurationsRequestParams.page = e.detail.page; }"
-          />
+          <ConfigsTable />
         </template>
       </Tabs>
     </div>
   </div>
-  <ServiceInstanceModal ref="serviceModal" />
-  <ServiceDeleteModal ref="serviceDeleteModal" />
-  <ConfigurationModal ref="configModal" />
-  <ConfigurationDeleteModal ref="configDeleteModal" />
   <AppModal ref="appModal" />
   <ExportAppModal ref="exportAppModal" />
   <AppDeleteModal ref="appDeleteModal" @deleted="handleDeleted" />
@@ -1117,182 +774,6 @@ trailhand-table {
 
   @media only screen and (max-width: map-get($breakpoints, '--viewport-9')) {
     grid-auto-flow: row;
-  }
-  .simple-box {
-    width: 100%;
-    ul {
-      word-break: break-all;
-    }
-    &:not(:last-of-type) {
-      margin-right: 20px;
-    }
-    .deployment__origin__row {
-      display: flex;
-      flex-direction: column;
-      h4:first-of-type {
-        font-weight: bold;
-        margin-bottom: 0;
-      }
-      h4:last-of-type {
-        word-break: break-all;
-      }
-      &:last-of-type {
-        h4:last-of-type {
-          margin-bottom: 0;
-        }
-      }
-      thead {
-        tr {
-          th {
-            text-align: left;
-            color: var(--muted);
-            font-weight: 300;
-          }
-        }
-      }
-    }
-
-    .scale-instances {
-      display: flex;
-      align-items: center;
-
-      .plus-minus {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-    }
-  }
-  .box {
-    display: flex;
-    justify-content: flex-start;
-    align-items: flex-start;
-    & h1,
-    h3 {
-      margin-left: 5;
-    }
-    h3 {
-      flex: 1;
-      display: flex;
-    }
-    &-two-cols {
-      display: flex;
-      h1 {
-        font-size: 4.5rem;
-        padding: 0 10px;
-      }
-      div {
-        margin-top: 8px;
-      }
-    }
-    &-timers {
-      display: flex;
-      flex-direction: column;
-      h4 {
-        font-size: 1.6rem;
-      }
-      div {
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-      }
-    }
-  }
-}
-
-.stats-table {
-  display: flex;
-  width: 100%;
-
-  table {
-    width: 100%;
-  }
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 12px 0;
-  position: relative;
-
-  & > div:nth-child(2) {
-    display: flex;
-    flex-direction: column;
-    // align-items: flex-end;
-  }
-
-  h3 {
-    font-size: 18px;
-    font-weight: 500;
-  }
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-
-    li {
-      list-style: none;
-      font-size: 16px;
-      font-weight: 500;
-
-      span {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--th-color-text-secondary);
-      }
-    }
-  }
-
-  // For the second div in stats, style the ul differently
-  & > div:nth-child(2) ul {
-    // align-items: flex-end;
-  }
-
-}
-
-.deployment__details__header {
-  display: flex;
-  align-items: center;
-  h4 {
-    margin: 0
-  }
-  .git-icon {
-    margin: 0 3px 0 -3px;
-    font-size: 25px;
-  }
-}
-
-.scale-instances__spinner {
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted-text);
-}
-
-.deployment__origin__list {
-  table {
-    width: 100%;
-    border-collapse: collapse;
-
-    td {
-      padding: 8px 4px;
-
-      &.origin-prop {
-        font-size: 12px;
-        color: var(--th-color-text-secondary);
-        font-weight: 600;
-      }
-
-      &.origin-value {
-        font-size: 16px;
-        color: var(--th-color-text-primary);
-        font-weight: 500;
-      }
-    }
   }
 }
 

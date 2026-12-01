@@ -26,7 +26,7 @@ const t = store.getters['i18n/t'];
 const { mutateAsync: updateApp, isPending: isUpdatingApp } = useUpdateApplication(store, props.onInstanceChange);
 
 const canScaleApp = computed(() => {
-  return props.user ? props.user.permissions?.app_scale || props.user.permissions?.app_write || props.user.permissions?.app : false;
+  return props.user ? (props.user.permissions?.app_scale || props.user.permissions?.app_write || props.user.permissions?.app) && !!props.application.deployment : false;
 });
 
 
