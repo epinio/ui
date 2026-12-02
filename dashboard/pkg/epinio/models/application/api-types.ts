@@ -66,6 +66,7 @@ export interface ApiAppStage {
     builder?: string;
     buildMode?: string;
     dockerfilePath?: string;
+    sourcePath?: string;
 }
 
 export interface ApiApp {
@@ -91,6 +92,7 @@ export interface ApiAppStageRequest {
     builderimage?: string;
     buildmode?: string;
     dockerfilepath?: string;
+    sourcepath?: string;
     origin: ApiAppOrigin;
 }
 
@@ -100,6 +102,7 @@ export interface ApiAppDeployRequest {
     builderimage?: string;
     buildmode?: string;
     dockerfilepath?: string;
+    sourcepath?: string;
     image?: string;
     origin: ApiAppOrigin;
     stage?: {

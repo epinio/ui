@@ -65,6 +65,7 @@ export interface AppStage {
     builder?: string;
     buildMode?: string;
     dockerfilePath?: string;
+    sourcePath?: string;
 }
 
 export interface App {
@@ -94,6 +95,7 @@ export interface AppStageRequest {
     builderImage?: string;
     buildMode?: string;
     dockerfilePath?: string;
+    sourcePath?: string;
     origin: AppOrigin;
 }
 
@@ -103,6 +105,7 @@ export interface AppDeployRequest {
     builderImage?: string;
     buildMode?: string;
     dockerfilePath?: string;
+    sourcePath?: string;
     image?: string;
     origin: AppOrigin;
     stage?: {
@@ -223,6 +226,7 @@ export interface AppFormBuildOptions {
     appChart?: string;
     buildMode?: string;
     dockerfilePath?: string;
+    sourcePath?: string;
     builderImage?: string;
     builderImagesForbidden?: boolean;
     deploy: boolean;
