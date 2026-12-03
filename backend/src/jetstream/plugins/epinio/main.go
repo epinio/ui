@@ -167,7 +167,7 @@ func (epinio *Epinio) AddRootGroupRoutes(echoGroup *echo.Group) {
 
 	p := epinio.portalProxy
 
-	// EPINIO-837: public — mint Jetstream/Shell session from Epinio server cookies.
+	// Public — mint Jetstream/Shell session from Epinio server cookies.
 	echoGroup.POST("/auth/epinio-cookie-login", func(c echo.Context) error {
 		authSvc := p.GetStratosAuthService()
 		cookieAuth, ok := authSvc.(interface {

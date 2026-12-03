@@ -4,7 +4,7 @@
  *
  * Extension (Rancher): oidc-client signinPopup lands here with ?code&state —
  * must call dexRedirect so the popup completes.
- * Standalone / server-session: after EPINIO-837, /me may already succeed via
+ * Standalone / server-session: /me may already succeed via
  * EPINIO_SESSION; otherwise start server OIDC.
  */
 import { onMounted, ref } from 'vue';

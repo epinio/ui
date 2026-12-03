@@ -78,7 +78,7 @@ func (a *epinioAuth) Login(c echo.Context) error {
 		return nil
 	}
 
-	// EPINIO-837: also establish Epinio server session cookies (EPINIO_SESSION / EPINIO_CSRF).
+	// Also establish Epinio server session cookies (EPINIO_SESSION / EPINIO_CSRF).
 	if authType == "local" && localPassword != "" {
 		if cookieErr := a.establishEpinioSessionCookies(c, username, localPassword); cookieErr != nil {
 			log.Warnf("failed to establish epinio session cookies: %v", cookieErr)
@@ -247,7 +247,7 @@ func forwardEpinioSessionCookie(from echo.Context, to *http.Request) {
 }
 
 // establishEpinioSessionCookies calls the Epinio server login endpoint and
-// forwards Set-Cookie headers to the browser (EPINIO-837).
+// forwards Set-Cookie headers to the browser.
 func (a *epinioAuth) establishEpinioSessionCookies(c echo.Context, username, password string) error {
 	epinioEndpoint, err := epinio_utils.FindEpinioEndpoint(a.p)
 	if err != nil {

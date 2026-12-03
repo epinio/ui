@@ -32,7 +32,7 @@ function mockFetchSequence(responses: Array<Partial<Response> & { json?: () => P
   return fn;
 }
 
-describe('epinioAuth (EPINIO-837 server session)', () => {
+describe('epinioAuth (server session)', () => {
   const originalLocation = window.location;
   let assignMock: jest.Mock;
 

@@ -1,5 +1,5 @@
 /**
- * Epinio browser auth (EPINIO-837).
+ * Epinio browser auth.
  *
  * Same-origin / standalone: login/logout/OIDC use epinio-server session cookies.
  * Cross-origin Rancher extension: keep Basic / Dex Bearer (cookies are unreliable cross-site).
