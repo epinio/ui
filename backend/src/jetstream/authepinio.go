@@ -9,6 +9,7 @@ import (
 	"io/ioutil"
 	"math"
 	"net/http"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 
@@ -47,9 +48,11 @@ func (a *epinioAuth) Login(c echo.Context) error {
 	var userGUID, username string
 	var err error
 
+	var localPassword string
+
 	switch authType {
 	case "local":
-		userGUID, username, err = a.epinioLocalLogin(c)
+		userGUID, username, localPassword, err = a.epinioLocalLogin(c)
 	case "oidc":
 		userGUID, username, err = a.epinioOIDCLogin(c)
 	}
@@ -73,6 +76,20 @@ func (a *epinioAuth) Login(c echo.Context) error {
 		}
 
 		return nil
+	}
+
+	// Also establish Epinio server session cookies (EPINIO_SESSION / EPINIO_CSRF).
+	if authType == "local" && localPassword != "" {
+		if cookieErr := a.establishEpinioSessionCookies(c, username, localPassword); cookieErr != nil {
+			log.Warnf("failed to establish epinio session cookies: %v", cookieErr)
+			// Older epinio-server without /api/v1/auth/login — keep Jetstream login working.
+			if isEpinioAuthLoginUnavailable(cookieErr) {
+				log.Warn("epinio-server has no session login endpoint; continuing without EPINIO_SESSION")
+			} else {
+				// Distinct from credential failure (already passed): do not return 401.
+				return echo.NewHTTPError(http.StatusBadGateway, "epinio server session unavailable (credentials were accepted)")
+			}
+		}
 	}
 
 	err = a.generateLoginSuccessResponse(c, userGUID, username)
@@ -118,24 +135,24 @@ func (a *epinioAuth) VerifySession(c echo.Context, sessionUser string, sessionEx
 }
 
 // epinioLocalLogin verifies local user credentials
-func (a *epinioAuth) epinioLocalLogin(c echo.Context) (string, string, error) {
+func (a *epinioAuth) epinioLocalLogin(c echo.Context) (string, string, string, error) {
 	log.Debug("epinioLocalLogin")
 
 	username, password, err := a.getRancherUsernameAndPassword(c)
 	if err != nil {
 		msg := "unable to determine Username and/or password: %+v"
 		log.Errorf(msg, err)
-		return "", "", errors.New(msg)
+		return "", "", "", errors.New(msg)
 	}
 
 	if err := a.verifyLocalLoginCreds(username, password); err != nil {
 		msg := "unable to verify Username and/or password: %+v"
 		log.Errorf(msg, err)
-		return "", "", errors.New(msg)
+		return "", "", "", errors.New(msg)
 	}
 
-	// User guid, user name, err
-	return username, username, nil
+	// User guid, user name, password (for epinio session cookie minting), err
+	return username, username, password, nil
 }
 
 func (a *epinioAuth) getRancherUsernameAndPassword(c echo.Context) (string, string, error) {
@@ -202,6 +219,117 @@ func (a *epinioAuth) verifyLocalLoginCreds(username, password string) error {
 
 	return nil
 
+}
+
+// epinioLoginStatusError is returned when epinio-server responds to /api/v1/auth/login
+// with a non-OK status (used to detect older servers missing the route).
+type epinioLoginStatusError struct {
+	status int
+}
+
+func (e *epinioLoginStatusError) Error() string {
+	return fmt.Sprintf("epinio login returned %d", e.status)
+}
+
+func isEpinioAuthLoginUnavailable(err error) bool {
+	var statusErr *epinioLoginStatusError
+	if !errors.As(err, &statusErr) {
+		return false
+	}
+	return statusErr.status == http.StatusNotFound || statusErr.status == http.StatusMethodNotAllowed
+}
+
+// forwardEpinioSessionCookie copies only EPINIO_SESSION onto the outbound request.
+func forwardEpinioSessionCookie(from echo.Context, to *http.Request) {
+	if cookie, err := from.Cookie("EPINIO_SESSION"); err == nil && cookie != nil && cookie.Value != "" {
+		to.AddCookie(&http.Cookie{Name: "EPINIO_SESSION", Value: cookie.Value})
+	}
+}
+
+// establishEpinioSessionCookies calls the Epinio server login endpoint and
+// forwards Set-Cookie headers to the browser.
+func (a *epinioAuth) establishEpinioSessionCookies(c echo.Context, username, password string) error {
+	epinioEndpoint, err := epinio_utils.FindEpinioEndpoint(a.p)
+	if err != nil {
+		return fmt.Errorf("failed to find an epinio endpoint: %v", err)
+	}
+
+	loginURL := fmt.Sprintf("%s/api/v1/auth/login", epinioEndpoint.APIEndpoint.String())
+	body, err := json.Marshal(map[string]string{
+		"username": username,
+		"password": password,
+	})
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, loginURL, strings.NewReader(string(body)))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	h := a.p.GetHttpClientForRequest(req, epinioEndpoint.SkipSSLValidation)
+	res, err := h.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		return &epinioLoginStatusError{status: res.StatusCode}
+	}
+
+	for _, cookie := range res.Cookies() {
+		// Re-emit for the public UI host (drop internal service Domain).
+		cookie.Domain = ""
+		cookie.Secure = true
+		if cookie.Path == "" {
+			cookie.Path = "/"
+		}
+		c.SetCookie(cookie)
+	}
+
+	return nil
+}
+
+// CookieLogin opens a Jetstream/Shell session from an existing Epinio server
+// session cookie (after OIDC callback or /api/v1/auth/login).
+func (a *epinioAuth) CookieLogin(c echo.Context) error {
+	log.Debug("CookieLogin")
+
+	epinioEndpoint, err := epinio_utils.FindEpinioEndpoint(a.p)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+
+	meURL := fmt.Sprintf("%s/api/v1/me", epinioEndpoint.APIEndpoint.String())
+	req, err := http.NewRequest(http.MethodGet, meURL, nil)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	// Forward only the Epinio session cookie — never the full Jetstream/Stratos cookie jar.
+	forwardEpinioSessionCookie(c, req)
+
+	h := a.p.GetHttpClientForRequest(req, epinioEndpoint.SkipSSLValidation)
+	res, err := h.Do(req)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusUnauthorized, "epinio session invalid")
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		return echo.NewHTTPError(http.StatusUnauthorized, "epinio session invalid")
+	}
+
+	var me struct {
+		User string `json:"user"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&me); err != nil || me.User == "" {
+		return echo.NewHTTPError(http.StatusUnauthorized, "epinio session invalid")
+	}
+
+	return a.generateLoginSuccessResponse(c, me.User, me.User)
 }
 
 // ------------------
