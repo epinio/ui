@@ -175,9 +175,9 @@ epinio:
       deployedBy: Last Deployed By
     detail:
       timings:
-        title: Lifecycle Timings
-        build: Last Build
-        deploy: Last Deploy
+        title: Last Successful Lifecycle Timing
+        build: Build
+        deploy: Deploy
       counts:
         label: Counts
         services: Services

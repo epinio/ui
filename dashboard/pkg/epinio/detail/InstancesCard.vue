@@ -57,7 +57,7 @@ const instanceMemory = computed(() => {
 const instanceCpu = computed(() => {
   const stats = toInstanceStats(Object.values(props.application.deployment?.replicas ?? {}), 'millicpus');
 
-  const fmt = (n: number): string | number => (n === 0 ? '< 1m' : n);
+  const fmt = (n: number): string => (n < 1 ? '< 1m' : `${Math.round(n)}m`);
 
   return {
     min:   fmt(stats.min),

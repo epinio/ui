@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useStore } from 'vuex';
 import { App } from '../models/application/ui-types';
+import { formatDuration } from '../utils/units';
 
 defineProps<{
   application: App;
@@ -24,11 +25,11 @@ const t = store.getters['i18n/t'];
                     <tbody>
                         <tr v-if="!!application.lastBuild">
                             <td>{{ t('epinio.applications.detail.timings.build') }}</td>
-                            <td>{{ application.lastBuild.durationMs }} ms</td>
+                            <td>{{ formatDuration(application.lastBuild.durationMs) }}</td>
                         </tr>
                         <tr v-if="!!application.lastDeploy">
                             <td>{{ t('epinio.applications.detail.timings.deploy') }}</td>
-                            <td>{{ application.lastDeploy.durationMs }} ms</td>
+                            <td>{{ formatDuration(application.lastDeploy.durationMs) }}</td>
                         </tr>
                     </tbody>
                 </table>

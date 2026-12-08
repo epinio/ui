@@ -35,6 +35,7 @@ import TimingsCard from './TimingsCard.vue';
 import SourceCard from './SourceCard.vue';
 import ServicesTable from './ServicesTable.vue';
 import ConfigsTable from './ConfigsTable.vue';
+import { formatDuration } from '../utils/units';
 
 day.extend(relativeTime);
 
@@ -233,7 +234,8 @@ const instanceColumns = [
       if (row.metricsOk && row.millicpus === 0) {
         return "< 1m"
       }
-      return formatMetricValue(value, row)
+      const formattedVal = formatMetricValue(value, row);
+      return typeof formattedVal === 'number' ? `${formattedVal}m` : formattedVal;
     }
   },
   {
@@ -252,7 +254,8 @@ const instanceColumns = [
   },
   {
     field: 'startupMs',
-    label: 'Startup(ms)'
+    label: 'Startup',
+    formatter: (value: unknown) => formatDuration(value as number)
   },
   {
     field: 'createdAt',

@@ -106,6 +106,26 @@ export function exponentNeeded(val: number, increment: number = 1000): number {
   return exp;
 }
 
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.round(Math.abs(ms) / 1_000);
+  const sign = ms < 0 && totalSeconds > 0 ? "-" : "";
+
+  if (totalSeconds < 60) {
+    return `${sign}${totalSeconds}s`;
+  }
+
+  if (totalSeconds < 3_600) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${sign}${minutes}m ${seconds}s`;
+  }
+
+  const totalMinutes = Math.round(Math.abs(ms) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${sign}${hours}h ${minutes}m`;
+}
+
 // export function parseSi(inValue, opt) {
 //   opt = opt || {};
 //   let increment = opt.increment;
