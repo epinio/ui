@@ -1,5 +1,5 @@
-import { ApiApp, ApiAppConfiguration, ApiAppDeployment, ApiAppOrigin, ApiAppStage, ApiAppGitRef, ApiListAppsResponse, ApiAppStageRequest, ApiAppDeployRequest, ApiAppDeleteRequest, ApiAppUpdateRequest, ApiAppCreateRequest, ApiAppManifest, ApiAppStoreArchiveResponse, ApiOperationsResponse, ApiAppOperation, ApiSkippedApp, ApiAppState } from "./api-types";
-import { App, AppConfiguration, AppDeployment, AppOrigin, AppStage, AppGitRef, ListAppsResponse, AppStageRequest, AppDeployRequest, AppDeleteRequest, AppUpdateRequest, AppCreateRequest, AppFormSource, AppFormBindings, AppFormDetails, AppFormBuildOptions, AppForm, AppManifest, AppStoreArchiveResponse, AppMeta, AppPodInfo, OperationsResponse, AppOperation, SkippedApp, AppState } from "./ui-types";
+import { ApiApp, ApiAppConfiguration, ApiAppDeployment, ApiAppOrigin, ApiAppStage, ApiAppGitRef, ApiListAppsResponse, ApiAppStageRequest, ApiAppDeployRequest, ApiAppDeleteRequest, ApiAppUpdateRequest, ApiAppCreateRequest, ApiAppManifest, ApiAppStoreArchiveResponse, ApiAppPodInfo, ApiOperationsResponse, ApiAppOperation, ApiSkippedApp, ApiAppState, ApiLifecycleTiming } from "./api-types";
+import { App, AppConfiguration, AppDeployment, AppOrigin, AppStage, AppGitRef, ListAppsResponse, AppStageRequest, AppDeployRequest, AppDeleteRequest, AppUpdateRequest, AppCreateRequest, AppFormSource, AppFormBindings, AppFormDetails, AppFormBuildOptions, AppForm, AppManifest, AppStoreArchiveResponse, AppMeta, AppPodInfo, OperationsResponse, AppOperation, SkippedApp, AppState, LifecycleTiming } from "./ui-types";
 import { statusToStateDisplay } from "../../models/resource/mappers";
 import { AppUtils } from "../../utils/application";
 import { APPLICATION_SOURCE_TYPE, APPLICATION_BUILD_MODE, APPLICATION_MANIFEST_SOURCE_TYPE } from "../../types";
@@ -28,15 +28,33 @@ function toAppConfiguration(apiConfiguration: ApiAppConfiguration, fromManifest?
     };
 }
 
+function toAppPodInfo (apiPodInfo: ApiAppPodInfo): AppPodInfo {
+    return {
+        createdAt: apiPodInfo.createdAt,
+        memoryBytes: apiPodInfo.memoryBytes,
+        metricsOk: apiPodInfo.metricsOk,
+        millicpus: apiPodInfo.millicpus,
+        name: apiPodInfo.name,
+        ready: apiPodInfo.ready,
+        restarts: apiPodInfo.restarts,
+        failureReason: apiPodInfo.failure_reason,
+        startupMs: apiPodInfo.startupMs
+    }
+}
+
 function toAppDeployment(apiDeployment: ApiAppDeployment | undefined): AppDeployment | undefined {
     if (!apiDeployment) return undefined;
+    const replicas = apiDeployment.replicas;
+    Object.keys(apiDeployment.replicas).forEach((key) => {
+        replicas[key] = toAppPodInfo(apiDeployment.replicas[key])
+    })
     return {
         active: apiDeployment.active,
         createdAt: apiDeployment.createdAt,
         desiredReplicas: apiDeployment.desiredreplicas,
         name: apiDeployment.name,
         readyReplicas: apiDeployment.readyreplicas,
-        replicas: apiDeployment.replicas,
+        replicas: replicas,
         routes: apiDeployment.routes,
         stageId: apiDeployment.stage_id,
         status: apiDeployment.status,
@@ -112,7 +130,12 @@ export function toApp(apiApp: ApiApp): App {
         stateDisplay: statusToStateDisplay[apiApp.status],
         blobUid: apiApp.blobuid,
         canRetryBuild: sourceType === APPLICATION_SOURCE_TYPE.CONTAINER_URL ? false : hasGit || hasBlob,
-        builtImageUrl: apiApp.built_image_url
+        builtImageUrl: apiApp.built_image_url,
+        failureReason: apiApp.failure_reason,
+        stagingFailureReason: apiApp.staging_failure_reason,
+        operation: apiApp.operation ? toAppOperation(apiApp.operation) : apiApp.operation,
+        lastBuild: apiApp.lastBuild ? toLifecycleTiming(apiApp.lastBuild) : apiApp.lastBuild,
+        lastDeploy: apiApp.lastDeploy ? toLifecycleTiming(apiApp.lastDeploy) : apiApp.lastDeploy,
     };
 }
 
@@ -198,26 +221,21 @@ export function toAppStoreArchiveResponse(apiResponse: ApiAppStoreArchiveRespons
 }
 
 export function toInstanceStats(instances: AppPodInfo[], prop: 'millicpus' | 'memoryBytes') {
-    const stats = instances.reduce((res, r) => {
-      if (r[prop] >= res.max) {
-        res.max = r[prop];
-      }
-      if (r[prop] <= res.min) {
-        res.min = r[prop];
-      }
-      res.total += r[prop];
+  const values = instances.map((i) => Number(i[prop]) || 0);
 
-      return res;
-    }, {
-      min: instances[0]?.[prop] || 0, max: 0, total: 0
-    });
+  const stats = values.reduce(
+    (res, v) => ({
+      min:   Math.min(res.min, v),
+      max:   Math.max(res.max, v),
+      total: res.total + v,
+    }),
+    { min: values[0] ?? 0, max: 0, total: 0 }
+  );
 
-    const avg = instances.length ? (stats.total / instances.length).toFixed(2) : 0;
-
-    return {
-      ...stats,
-      avg: avg === '0.00' ? 0 : avg,
-    };
+  return {
+    ...stats,
+    avg: values.length ? Number((stats.total / values.length).toFixed(2)) : 0,
+  };
 }
 
 export function toAppSourceDetails(application: AppForm, t: any) {
@@ -368,6 +386,15 @@ export function appToAppDeployRequest(app: App, restaging?: boolean): AppDeployR
     }
 
     return appDeployRequest;
+}
+
+export function toLifecycleTiming(apiLifecycle: ApiLifecycleTiming): LifecycleTiming {
+    return {
+        durationMs: apiLifecycle.durationms,
+        finishedAt: apiLifecycle.finishedat,
+        result: apiLifecycle.result,
+        stageId: apiLifecycle.stageid
+    }
 }
 
 
