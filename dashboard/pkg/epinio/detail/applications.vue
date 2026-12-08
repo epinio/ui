@@ -255,7 +255,7 @@ const instanceColumns = [
   {
     field: 'startupMs',
     label: 'Startup',
-    formatter: (value: unknown) => formatDuration(value as number)
+    formatter: (value: unknown) => typeof value === 'number' ? formatDuration(value) : value
   },
   {
     field: 'createdAt',
