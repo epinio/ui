@@ -71,17 +71,18 @@ export function makeRouterLinksOrEmpty(
  */
 export function makeNameLinks(
   names: string[] | null | undefined,
-  opts: { cluster: string; namespace?: string; resource: string },
+  opts: { namespace?: string; resource: string },
   router: Router
 ): HTMLElement {
   const items = (names ?? []).map((name) => ({
     meta:           { name },
-    detailLocation: createEpinioRoute(opts.namespace ? 'c-cluster-resource-namespace-id' : 'c-cluster-resource-id', {
-      cluster:   opts.cluster,
-      resource:  opts.resource,
-      id:        name,
-      namespace: opts.namespace ?? '',
-    }),
+    // detailLocation: createEpinioRoute(opts.namespace ? 'c-cluster-resource-namespace-id' : 'c-cluster-resource-id', {
+    //   cluster:   opts.cluster,
+    //   resource:  opts.resource,
+    //   id:        name,
+    //   namespace: opts.namespace ?? '',
+    // }),
+    detailLocation: `${opts.namespace ? `namespace/${opts.namespace}` : ''}/${opts.resource}/${name}`
   }));
 
   return makeRouterLinksOrEmpty(items, router);

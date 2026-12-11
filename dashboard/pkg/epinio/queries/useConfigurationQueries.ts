@@ -8,42 +8,30 @@ import { ListResourceRequestParams, ResourceQueryOptions } from "../models/resou
 import { toApiListResourceRequestParams } from "../models/resource/mappers";
 import { toListConfigurationsResponse, toConfigurationResponse } from "../models/configuration/mappers";
 
-export function useConfigurations(store: any, params: Ref<ListResourceRequestParams>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-    return useQuery({
-        queryKey: computed(() => ['configurations', cluster.value?.id, params?.value]),
+export function useConfigurations(params: Ref<ListResourceRequestParams>, options: Ref<ResourceQueryOptions>) {
+return useQuery({
+        queryKey: computed(() => ['configurations', params?.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const configurations = await configurationsApi(epinioClient).listConfigurations(params ? toApiListResourceRequestParams(params.value) : undefined);
             return toListConfigurationsResponse(configurations);
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         placeholderData: options.value.isTablePagination ? keepPreviousData : undefined,
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true, // disable to ensure age updates in the ui when polling tables
     }, epinioQueryClient);
 }
 
-export function useNamespacedConfigurations(store: any, namespace: string, params: Ref<ListResourceRequestParams>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useNamespacedConfigurations(namespace: string, params: Ref<ListResourceRequestParams>, options: Ref<ResourceQueryOptions>) {
     return useQuery({
-        queryKey: computed(() => ['namespacedConfigurations', cluster.value?.id, namespace, params?.value]),
+        queryKey: computed(() => ['namespacedConfigurations', namespace, params?.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const configurations = await configurationsApi(epinioClient).listNamespacedConfigurations(namespace, params ? toApiListResourceRequestParams(params.value) : undefined);
             return toListConfigurationsResponse(configurations);
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         placeholderData: options.value.isTablePagination ? keepPreviousData : undefined,
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true, // disable to ensure age updates in the ui when polling tables
@@ -51,44 +39,33 @@ export function useNamespacedConfigurations(store: any, namespace: string, param
 }
 
 function configurationQueryOptions(
-  cluster: any,
-  isExtension: boolean,
   namespace: string,
   configName: string,
 ) {
   return queryOptions({
-    queryKey: ['configuration', cluster?.id, namespace, configName],
+    queryKey: ['configuration', namespace, configName],
     queryFn: async () => {
-      if (!cluster) {
-        throw new Error('Cluster is not available');
-      }
-      const epinioClient = createEpinioClient(cluster, isExtension);
+      const epinioClient = createEpinioClient(false);
       const apiConfiguration = await configurationsApi(epinioClient).getConfiguration(namespace, configName);
       return toConfigurationResponse(apiConfiguration);
     },
-    enabled: !!cluster,
+    enabled: true,
   });
 }
 
-export function useConfiguration(store: any, namespace: string, configName: string) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useConfiguration(namespace: string, configName: string) {
     return useQuery({
-        ...configurationQueryOptions(cluster.value, isExtension.value, namespace, configName),
-        queryKey: computed(() => ['configuration', cluster.value?.id, namespace, configName]),
-        enabled: computed(() => !!cluster.value),
+        ...configurationQueryOptions(namespace, configName),
+        queryKey: ['configuration', namespace, configName],
+        enabled: true,
         refetchInterval: 10000,
         structuralSharing: false, // disable to ensure age updates in the ui
     }, epinioQueryClient);
 }
 
-export async function fetchConfiguration(store: any, namespace: string, configName: string) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export async function fetchConfiguration(namespace: string, configName: string) {
     const configuration = await epinioQueryClient.fetchQuery(
-        configurationQueryOptions(cluster.value, isExtension.value, namespace, configName)
+        configurationQueryOptions(namespace, configName)
     );
     return configuration;
 }

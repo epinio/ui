@@ -5,44 +5,34 @@ import { applicationsApi } from "../../../api/applications";
 import { APPLICATION_PARTS } from "../../../types";
 import { AppExportCancelMap } from "../ui-types";
 import JSZip from "jszip";
-import { useCluster } from "../../../queries/useCluster";
 import { createEpinioClient } from "../../../api/client";
-import { computed } from "vue";
 
-export async function fetchApplicationPart(store: any, namespace: string, app: string, part: string, signal?: AbortSignal) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-    if (!cluster.value) {
-        throw new Error('Cluster is not available');
-    }
-
-    const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+export async function fetchApplicationPart(namespace: string, app: string, part: string, signal?: AbortSignal) {
+    const epinioClient = createEpinioClient(false);
 
     return applicationsApi(epinioClient).fetchPart(namespace, app, part, signal);
 }
 
-export async function createManifest(store: any, app: App) {
-    const t = store.getters['i18n/t'];
+export async function createManifest(app: App) {
     try {
         const date = new Date().toISOString().split('.')[0];
         const fileName = `${ app.meta.namespace }-${ app.meta.name }-${ date }.yaml`;
 
-        const manifest = await fetchApplicationPart(store, app.meta.namespace, app.meta.name, 'manifest');
+        const manifest = await fetchApplicationPart(app.meta.namespace, app.meta.name, 'manifest');
 
         await downloadFile(fileName, manifest, 'application/yaml');
     } catch (e) {
         console.log(e);
-        store.dispatch('growl/error', {
-            title:   t('epinio.growl.application.manifest.error.title'),
-            message: t('epinio.growl.application.manifest.error.message'),
-        }, { root: true });
+        // TBD: SEND NOTIFICATION
+        // store.dispatch('growl/error', {
+        //     title:   t('epinio.growl.application.manifest.error.title'),
+        //     message: t('epinio.growl.application.manifest.error.message'),
+        // }, { root: true });
         throw e;
     }
 }
 
 export async function fetchPartWithProgress(
-  store: any,
   namespace: string,
   appName: string,
   part: string,
@@ -53,7 +43,6 @@ export async function fetchPartWithProgress(
   onStart();
 
   const data = await fetchApplicationPart(
-    store,
     namespace,
     appName,
     part,
@@ -68,8 +57,7 @@ export async function fetchPartWithProgress(
 }
 
 export async function exportChartAndImages(
-  store: any,
-  app: App,
+    app: App,
   onStep: (step: string | null, isPreparing?: boolean) => void,
   cancelMap: AppExportCancelMap
 ): Promise<void> {
@@ -80,7 +68,7 @@ export async function exportChartAndImages(
   cancelMap['archive'] = archiveController;
   onStep('archive', true);
   try {
-    const archiveBlob = await fetchApplicationPart(store, namespace, name, 'archive', archiveController.signal);
+    const archiveBlob = await fetchApplicationPart(namespace, name, 'archive', archiveController.signal);
     archiveController.signal.throwIfAborted();
     if (archiveBlob) {
       onStep('archive');
@@ -111,7 +99,6 @@ export async function exportChartAndImages(
     cancelMap[part] = partController;
     try {
         partsData[part] = await fetchPartWithProgress(
-            store,
             namespace,
             name,
             part,

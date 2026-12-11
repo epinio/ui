@@ -1,8 +1,7 @@
 import { openTab } from "../../../utils/dock-state";
 import { App } from "../ui-types";
   
-export function showAppShell(store: any, app: App) {
-    const t = store.getters['i18n/t']
+export function showAppShell(app: App) {
     try {
         if (!app.deployment || !app.deployment.replicas) {
             throw new Error('No deployment replicas available');
@@ -24,9 +23,10 @@ export function showAppShell(store: any, app: App) {
         });
     } catch (e) {
         console.log(e);
-        store.dispatch('growl/error', {
-            title:   t('epinio.growl.application.shell.error.title'),
-            message: t('epinio.growl.application.shell.error.message'),
-        }, { root: true });
+        // TBD: SEND NOTIFICATION
+        // store.dispatch('growl/error', {
+        //     title:   t('epinio.growl.application.shell.error.title'),
+        //     message: t('epinio.growl.application.shell.error.message'),
+        // }, { root: true });
     }
 }

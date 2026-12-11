@@ -14,6 +14,7 @@ import { showStagingLog } from "./logs";
 import { ResourceQueryOptions } from "../../../models/resource/ui-types";
 import { createEpinioClient } from "../../../api/client";
 import { applicationsApi } from "../../../api/applications";
+import { t } from "../../../src/i18n";
 
 // How many fresh app state responses may arrive without the operation
 // before it counts as never started (about 30 s at the 2 s poll). Counted
@@ -27,7 +28,7 @@ export interface PipelineStep {
   stateMessage?: string;
 }
 
-export function useAppPipeline(store: any) {
+export function useAppPipeline() {
   const steps = ref<PipelineStep[]>([]);
   const running = ref(false);
   const failed = ref(false);
@@ -39,28 +40,22 @@ export function useAppPipeline(store: any) {
   const hasAppBeenCreated = ref(false);
   const showedStagingLog = ref(false);
 
-  const t = store.getters['i18n/t'];
-
   function updateBuildCacheBlobUid(blobUid: string) {
     buildCache.value.blobUid = blobUid;
   }
 
-  const { data: cluster } = useCluster(store);
-  const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-  const { mutateAsync: createApp } = useCreateApplication(store);
-  const { mutateAsync: updateApp } = useUpdateApplication(store);
-  const { mutateAsync: storeArchive } = useStoreApplicationArchive(store, updateBuildCacheBlobUid);
-  const { mutateAsync: buildApp } = useBuildApplication(store);
-  const { mutateAsync: deployApp } = useDeployApplication(store);
-  const { mutateAsync: bindConfig } = useBindConfiguration(store);
-  const { mutateAsync: unbindConfig } = useUnbindConfiguration(store);
-  const { mutateAsync: bindService } = useBindServiceInstance(store);
-  const { mutateAsync: unbindService } = useUnbindServiceInstance(store);
+  const { mutateAsync: createApp } = useCreateApplication();
+  const { mutateAsync: updateApp } = useUpdateApplication();
+  const { mutateAsync: storeArchive } = useStoreApplicationArchive(updateBuildCacheBlobUid);
+  const { mutateAsync: buildApp } = useBuildApplication();
+  const { mutateAsync: deployApp } = useDeployApplication();
+  const { mutateAsync: bindConfig } = useBindConfiguration();
+  const { mutateAsync: unbindConfig } = useUnbindConfiguration();
+  const { mutateAsync: bindService } = useBindServiceInstance();
+  const { mutateAsync: unbindService } = useUnbindServiceInstance();
 
   const stateQueryOptions = ref<ResourceQueryOptions>({ enabled: false, polling: true, isTablePagination: false });
   const { data: appState, dataUpdatedAt } = useApplicationState(
-    store,
     appNamespace,
     appName,
     stateQueryOptions,
@@ -69,7 +64,7 @@ export function useAppPipeline(store: any) {
   // Watch for a stageId to appear on the appState, and if it does, show the staging log
   watch(appState, (newState) => {
     if (newState?.stageId && app.value && !showedStagingLog.value) {
-      showStagingLog(store, {...app.value, stageId: newState.stageId});
+      showStagingLog({...app.value, stageId: newState.stageId});
       showedStagingLog.value = true;
     }
   });
@@ -147,11 +142,7 @@ export function useAppPipeline(store: any) {
     hasAppBeenCreated.value = isEdit;
     showedStagingLog.value = false;
 
-    if (!cluster?.value) {
-      throw new Error('Cluster not found');
-    }
-
-    const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+    const epinioClient = createEpinioClient(false);
 
     const stepRunner = makeStepRunner(steps.value);
 
@@ -325,35 +316,37 @@ export function useAppPipeline(store: any) {
         }
       }
 
-      store.dispatch('growl/success', {
-        title: params.mode === 'edit'
-          ? t('epinio.growl.application.update.success.title')
-          : form.buildOptions.deploy 
-          ? t('epinio.growl.application.deploy.success.title')
-          : t('epinio.growl.application.build.success.title'),
-        message: params.mode === 'edit'
-          ? t('epinio.growl.application.update.success.message', { name: form.details.name })
-          : form.buildOptions.deploy 
-          ? t('epinio.growl.application.deploy.success.message', { name: form.details.name })
-          : t('epinio.growl.application.build.success.message', { name: form.details.name }),
-      });
-      epinioQueryClient.invalidateQueries({ queryKey: ['applications', cluster.value.id] });
+      // TBD: SEND NOTIFICATION
+      // store.dispatch('growl/success', {
+      //   title: params.mode === 'edit'
+      //     ? t('epinio.growl.application.update.success.title')
+      //     : form.buildOptions.deploy 
+      //     ? t('epinio.growl.application.deploy.success.title')
+      //     : t('epinio.growl.application.build.success.title'),
+      //   message: params.mode === 'edit'
+      //     ? t('epinio.growl.application.update.success.message', { name: form.details.name })
+      //     : form.buildOptions.deploy 
+      //     ? t('epinio.growl.application.deploy.success.message', { name: form.details.name })
+      //     : t('epinio.growl.application.build.success.message', { name: form.details.name }),
+      // });
+      epinioQueryClient.invalidateQueries({ queryKey: ['applications'] });
       isDone.value = true;
     } catch (err) {
       const errDetails = err instanceof Error ? err.message : String(err);
       failed.value = true;
-      store.dispatch('growl/error', {
-        title: params.mode === 'edit'
-          ? t('epinio.growl.application.update.error.title')
-          : form.buildOptions.deploy
-          ? t('epinio.growl.application.deploy.error.title')
-          : t('epinio.growl.application.build.error.title'),
-        message: params.mode === 'edit'
-          ? t('epinio.growl.application.update.error.message', { name: form.details.name, error: errDetails })
-          : form.buildOptions.deploy
-          ? t('epinio.growl.application.deploy.error.message', { name: form.details.name, error: errDetails })
-          : t('epinio.growl.application.build.error.message', { name: form.details.name, error: errDetails }),
-      });
+      // TBD: SEND NOTIFICATION
+      // store.dispatch('growl/error', {
+      //   title: params.mode === 'edit'
+      //     ? t('epinio.growl.application.update.error.title')
+      //     : form.buildOptions.deploy
+      //     ? t('epinio.growl.application.deploy.error.title')
+      //     : t('epinio.growl.application.build.error.title'),
+      //   message: params.mode === 'edit'
+      //     ? t('epinio.growl.application.update.error.message', { name: form.details.name, error: errDetails })
+      //     : form.buildOptions.deploy
+      //     ? t('epinio.growl.application.deploy.error.message', { name: form.details.name, error: errDetails })
+      //     : t('epinio.growl.application.build.error.message', { name: form.details.name, error: errDetails }),
+      // });
       throw err;
     } finally {
       running.value = false;

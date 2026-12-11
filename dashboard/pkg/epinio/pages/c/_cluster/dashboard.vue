@@ -12,7 +12,6 @@ import {
 import { sortBy } from 'lodash';
 import isEqual from 'lodash/isEqual';
 
-import { METRIC } from '@shell/config/types';
 import { allHash } from '@shell/utils/promise';
 import Namespace from '@shell/models/namespace';
 import Banner from '@components/Banner/Banner.vue';
@@ -251,7 +250,7 @@ async function calcAvailableResources() {
     return;
   }
 
-  const nodeMetricsSchema = store.getters[`epinio/schemaFor`](METRIC.NODE);
+  const nodeMetricsSchema = store.getters[`epinio/schemaFor`]('metrics.k8s.io.nodemetrics');
 
   if (!nodeMetricsSchema) {
     metricsStatus.value = 'unavailable';

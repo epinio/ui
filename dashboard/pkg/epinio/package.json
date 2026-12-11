@@ -35,6 +35,11 @@
     "@tanstack/vue-query": "^5.101.3",
     "file-saver": "^2.0.5",
     "intl-messageformat": "^12.1.5",
-    "jszip": "^3.10.1"
+    "jszip": "^3.10.1",
+    "pinia": "^4.1.0"
+  },
+  "allowScripts": {
+    "vue-demi@0.14.10": true,
+    "core-js": false
   }
 }

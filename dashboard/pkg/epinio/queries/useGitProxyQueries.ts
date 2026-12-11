@@ -51,17 +51,11 @@ export function useGitBaseUrl(type: Ref<'github' | 'gitlab'>, gitConfig: Ref<Git
     return url;
 }
 
-export function useGitProxyUserType(store: any, type: Ref<'github' | 'gitlab'>, username: Ref<string>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useGitProxyUserType(type: Ref<'github' | 'gitlab'>, username: Ref<string>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, options: Ref<ResourceQueryOptions>) {
     return useQuery({
-        queryKey: computed(() => ['gitProxyUser', cluster.value?.id, type.value, username.value, gitConfig.value]),
+        queryKey: computed(() => ['gitProxyUser', type.value, username.value, gitConfig.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             let userType: string | null = null;
             if (type.value === 'github') {
                 const payload: GitProxyRequest = {
@@ -93,24 +87,18 @@ export function useGitProxyUserType(store: any, type: Ref<'github' | 'gitlab'>, 
             }
             return {username: username.value, userType};
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true, // disable to ensure age updates in the ui when polling tables
         retry: false
     }, epinioQueryClient);
 }
 
-export function useGitProxyRepos(store: any, type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, query: Ref<string>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useGitProxyRepos(type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, query: Ref<string>, options: Ref<ResourceQueryOptions>) {
     return useQuery({
-        queryKey: computed(() => ['gitProxyRepos', cluster.value?.id, type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value,  query.value]),
+        queryKey: computed(() => ['gitProxyRepos', type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value,  query.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const payload: GitProxyRequest = { url: '' };
             if (gitConfig.value) payload.gitConfig = gitConfig.value;
 
@@ -129,24 +117,18 @@ export function useGitProxyRepos(store: any, type: Ref<'github' | 'gitlab'>, git
 
             return null;
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true,
         retry: false
     }, epinioQueryClient);
 }
 
-export function useGitProxyBranches(store: any, type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, repo: Ref<GitProxyGitRepo>, query: Ref<string>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useGitProxyBranches(type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, repo: Ref<GitProxyGitRepo>, query: Ref<string>, options: Ref<ResourceQueryOptions>) {
     return useQuery({
-        queryKey: computed(() => ['gitProxyBranches', cluster.value?.id, type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value, repo.value, query.value]),
+        queryKey: computed(() => ['gitProxyBranches', type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value, repo.value, query.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const payload: GitProxyRequest = { url: '' };
             if (gitConfig.value) payload.gitConfig = gitConfig.value;
 
@@ -168,24 +150,18 @@ export function useGitProxyBranches(store: any, type: Ref<'github' | 'gitlab'>, 
 
             return null;
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true,
         retry: false
     }, epinioQueryClient);
 }
 
-export function useGitProxyCommits(store: any, type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, repo: Ref<GitProxyGitRepo>, branch: Ref<GitProxyGitBranch>, options: Ref<ResourceQueryOptions>) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useGitProxyCommits(type: Ref<'github' | 'gitlab'>, gitUser: Ref<{ username: string, userType: string | null } | null>, gitConfig: Ref<string | null>, baseUrl: Ref<string>, repo: Ref<GitProxyGitRepo>, branch: Ref<GitProxyGitBranch>, options: Ref<ResourceQueryOptions>) {
     return useQuery({
-        queryKey: computed(() => ['gitProxyCommits', cluster.value?.id, type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value, repo.value, branch.value]),
+        queryKey: computed(() => ['gitProxyCommits', type.value, gitUser.value?.username, gitUser.value?.userType, gitConfig.value, repo.value, branch.value]),
         queryFn: async () => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const payload: GitProxyRequest = { url: '' };
             if (gitConfig.value) payload.gitConfig = gitConfig.value;
 
@@ -201,7 +177,7 @@ export function useGitProxyCommits(store: any, type: Ref<'github' | 'gitlab'>, g
 
             return null;
         },
-        enabled: computed(() => !!cluster.value && options.value.enabled),
+        enabled: computed(() => options.value.enabled),
         refetchInterval: options.value.polling ? 10000 : false,
         structuralSharing: options.value.polling ? false : true,
         retry: false

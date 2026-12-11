@@ -5,10 +5,15 @@ import yaml from '@rollup/plugin-yaml';
 
 export default defineConfig(({ mode }) => { 
   const env = loadEnv(mode, process.cwd(), '');
-  const target = env.EPINIO_API_URL;
+  const epinio = env.EPINIO_API;
+  // const jetstream = env.JETSTREAM_API;
+  // if (!epinio || !jetstream) throw new Error('Set EPINIO_API and JETSTREAM_API');
+  if (!epinio) throw new Error('Set EPINIO_API');
+
 
   return {
-    root: 'standalone',
+    root: 'src',
+    envDir: process.cwd(),
     plugins: [
       vue({
         template: { compilerOptions: { isCustomElement: (t) => t.startsWith('trailhand-') } },
@@ -16,15 +21,11 @@ export default defineConfig(({ mode }) => {
       yaml()
     ],
     server: {
-        proxy: {
-            '/pp': {
-              target: 'https://localhost:8005',
-              changeOrigin: true,
-              secure: false,
-            },
-            '/api':  { target, changeOrigin: true, secure: false },
-            '/wapi': { target, changeOrigin: true, secure: false, ws: true },
-        },
+      proxy: {
+        // '/pp':   { target: jetstream, changeOrigin: true, secure: false, ws: true },
+        '/api':  { target: epinio, changeOrigin: true, secure: false },
+        '/wapi': { target: epinio, changeOrigin: true, secure: false, ws: true },
+      },
     },
   }
 });

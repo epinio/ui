@@ -8,21 +8,14 @@ import { ServiceCreateRequest, ServiceBindRequest, ServicePutRequest, ServiceIns
 import { toApiServiceBindRequest, toApiServiceCreateRequest, toApiServicePutRequest } from "../models/service/mappers";
 import { toOperationsResponse } from "../models/application/mappers";
 
-export function useCreateServiceInstance(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-
+export function useCreateServiceInstance(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, request }: { namespace: string; request: ServiceCreateRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await servicesApi(epinioClient).createService(namespace, toApiServiceCreateRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['services', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['services'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -30,16 +23,10 @@ export function useCreateServiceInstance(store: any, onSuccessCallback?: () => v
     }, epinioQueryClient);
 }   
 
-export function useBindServiceInstance(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useBindServiceInstance(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, serviceName, request }: { namespace: string; serviceName: string; request: ServiceBindRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await servicesApi(epinioClient).bindService(namespace, serviceName, toApiServiceBindRequest(request));
             if ('operations' in response) {
                 return toOperationsResponse(response);
@@ -47,7 +34,7 @@ export function useBindServiceInstance(store: any, onSuccessCallback?: () => voi
             return response;
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['services', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['services'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -55,16 +42,10 @@ export function useBindServiceInstance(store: any, onSuccessCallback?: () => voi
     }, epinioQueryClient);
 }
 
-export function useUnbindServiceInstance(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useUnbindServiceInstance(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, serviceName, request }: { namespace: string; serviceName: string; request: ServiceBindRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await servicesApi(epinioClient).unbindService(namespace, serviceName, toApiServiceBindRequest(request));
             if ('operations' in response) {
                 return toOperationsResponse(response);
@@ -72,7 +53,7 @@ export function useUnbindServiceInstance(store: any, onSuccessCallback?: () => v
             return response;
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['services', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['services'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -80,21 +61,15 @@ export function useUnbindServiceInstance(store: any, onSuccessCallback?: () => v
     }, epinioQueryClient);
 }
 
-export function useUpdateServiceInstance(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useUpdateServiceInstance(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, serviceName, request }: { namespace: string; serviceName: string; request: ServicePutRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await servicesApi(epinioClient).updateService(namespace, serviceName, toApiServicePutRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['services', cluster.value?.id] });
-            epinioQueryClient.invalidateQueries({ queryKey: ['service', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['services'] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['service'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -102,21 +77,15 @@ export function useUpdateServiceInstance(store: any, onSuccessCallback?: () => v
     }, epinioQueryClient);
 }
 
-export function useDeleteServiceInstance(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useDeleteServiceInstance(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, serviceName }: { namespace: string; serviceName: string }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await servicesApi(epinioClient).deleteService(namespace, serviceName);
             return toOperationsResponse(response);
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['services', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['services'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -124,16 +93,10 @@ export function useDeleteServiceInstance(store: any, onSuccessCallback?: () => v
     }, epinioQueryClient);
 }   
 
-export function useBulkRemoveServiceInstances(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-  return useMutation({
+export function useBulkRemoveServiceInstances(onSuccessCallback?: () => void) {
+    return useMutation({
     mutationFn: async ({ items, deleteImage }: { items: ServiceInstance[], deleteImage: boolean }) => {
-        if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-        }
-        const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+        const epinioClient = createEpinioClient(false);
         const api = servicesApi(epinioClient);
 
         // Delete endpoints are grouped by namespace
@@ -154,7 +117,7 @@ export function useBulkRemoveServiceInstances(store: any, onSuccessCallback?: ()
     onMutate: async ({ items }: { items: ServiceInstance[], deleteImage: boolean }) => {
         // Optimistically update the cache to remove the deleted items
         epinioQueryClient.setQueryData(
-            ['services', cluster.value?.id],
+            ['services'],
             (old: ServiceInstance[] | undefined) =>
             old?.filter(
                 existing => !items.some(
@@ -167,13 +130,13 @@ export function useBulkRemoveServiceInstances(store: any, onSuccessCallback?: ()
 
     onError: () => {
         epinioQueryClient.invalidateQueries({
-            queryKey: ['services', cluster.value?.id]
+            queryKey: ['services']
         });
     },
 
     onSuccess: () => {
         epinioQueryClient.invalidateQueries({
-            queryKey: ['services', cluster.value?.id]
+            queryKey: ['services']
         });
 
         if (onSuccessCallback) {

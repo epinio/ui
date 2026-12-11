@@ -1,6 +1,5 @@
 import { App } from "../ui-types";
 import { applicationsApi } from "../../../api/applications";
-import { useCluster } from "../../../queries/useCluster";
 import { createEpinioClient } from "../../../api/client";
 import { toAppState, appToAppDeployRequest } from "../mappers";
 import {  AppMeta } from "../ui-types";
@@ -46,93 +45,83 @@ async function waitForOperation(
 
 // restart an app by calling the restart API and waiting for the operation to complete
 export async function restartApp(
-  store: any,
   app: App,
 ) {
-  const t = store.getters['i18n/t'];
+  // TBD: SEND NOTIFICATION
+  // store.dispatch('growl/info', {
+  //   title:   t('epinio.growl.application.restart.info.title'),
+  //   message: t('epinio.growl.application.restart.info.message'),
+  // });
 
-  store.dispatch('growl/info', {
-    title:   t('epinio.growl.application.restart.info.title'),
-    message: t('epinio.growl.application.restart.info.message'),
-  });
-
-  const { data: cluster } = useCluster(store);
-
-  if (!cluster.value) {
-    throw new Error('Cluster is not available');
-  }
-  
-  const isExtension       = !!store.getters['isSingleProduct'] === false;
-  const client            = createEpinioClient(cluster.value, isExtension);
+ 
+  const isExtension       = false;
+  const client            = createEpinioClient(isExtension);
   const api               = applicationsApi(client);
   const { namespace, name } = app.meta;
 
   try {
     const response = await api.restart(namespace, name);
-    showAppLog(store, app);
+    showAppLog(app);
     await waitForOperation(api, namespace, name, response.id);
     
-    store.dispatch('growl/success', {
-      title:   t('epinio.growl.application.restart.success.title'),
-      message: t('epinio.growl.application.restart.success.message', { name }),
-    });
+    // TBD: SEND NOTIFICATION
+    // store.dispatch('growl/success', {
+    //   title:   t('epinio.growl.application.restart.success.title'),
+    //   message: t('epinio.growl.application.restart.success.message', { name }),
+    // });
   } catch (e) {
     console.error(e);
-    store.dispatch('growl/error', {
-      title:   t('epinio.growl.application.restart.error.title'),
-      message: t('epinio.growl.application.restart.error.message'),
-    });
+    // TBD: SEND NOTIFICATION
+    // store.dispatch('growl/error', {
+    //   title:   t('epinio.growl.application.restart.error.title'),
+    //   message: t('epinio.growl.application.restart.error.message'),
+    // });
   } finally {
-    epinioQueryClient.invalidateQueries({ queryKey: ['applications', cluster.value?.id ] });
+    epinioQueryClient.invalidateQueries({ queryKey: ['applications'] });
   }
 }
 
 // restage an app by calling the deploy API with the same source and waiting for the operation to complete
 export async function restageApp(
-  store: any,
   app: App,
 ) {
-  const t = store.getters['i18n/t'];
-
   if (!app.canRetryBuild) {
-    store.dispatch('growl/error', {
-      title:   t('epinio.growl.application.restage.error.title'),
-      message: 'No reusable source available to rebuild',
-    });
+    // TBD: NOTIFCATION
+    // store.dispatch('growl/error', {
+    //   title:   t('epinio.growl.application.restage.error.title'),
+    //   message: 'No reusable source available to rebuild',
+    // });
     return;
   }
 
-  store.dispatch('growl/info', {
-    title:   t('epinio.growl.application.restage.info.title'),
-    message: t('epinio.growl.application.restage.info.message'),
-  });
+  // TBD: SEND NOTIFICATION
+  // store.dispatch('growl/info', {
+  //   title:   t('epinio.growl.application.restage.info.title'),
+  //   message: t('epinio.growl.application.restage.info.message'),
+  // });
 
-  const { data: cluster } = useCluster(store);
-
-  if (!cluster.value) {
-    throw new Error('Cluster is not available');
-  }
-
-  const isExtension       = !!store.getters['isSingleProduct'] === false;
-  const client            = createEpinioClient(cluster.value, isExtension);
+  const isExtension       = false;
+  const client            = createEpinioClient(isExtension);
   const api               = applicationsApi(client);
   const { namespace, name } = app.meta;
 
   try {
     const response = await api.deploy(namespace, name, appToAppDeployRequest(app, true));
-    await waitForOperation(api, namespace, name, response.id, { onStageId: (id) => showStagingLog(store, {...app, stageId: id}) });
+    await waitForOperation(api, namespace, name, response.id, { onStageId: (id) => showStagingLog({...app, stageId: id}) });
 
-    store.dispatch('growl/success', {
-      title:   t('epinio.growl.application.restage.success.title'),
-      message: t('epinio.growl.application.restage.success.message', { name }),
-    });
+    // TBD: SEND NOTIFICATION
+    // store.dispatch('growl/success', {
+    //   title:   t('epinio.growl.application.restage.success.title'),
+    //   message: t('epinio.growl.application.restage.success.message', { name }),
+    // });
   } catch (e: any) {
     console.error(e);
-    store.dispatch('growl/error', {
-      title:   t('epinio.growl.application.restage.error.title'),
-      message: e?.message || t('epinio.growl.application.restage.error.message'),
-    });
+    // TBD: SEND NOTIFICATION
+    // store.dispatch('growl/error', {
+    //   title:   t('epinio.growl.application.restage.error.title'),
+    //   message: e?.message || t('epinio.growl.application.restage.error.message'),
+    // });
   } finally {
-    epinioQueryClient.invalidateQueries({ queryKey: ['applications', cluster.value?.id ] });
+    epinioQueryClient.invalidateQueries({ queryKey: ['applications' ] });
   }
 }

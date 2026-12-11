@@ -1,28 +1,19 @@
 import { useMutation } from "@tanstack/vue-query";
 import { createEpinioClient } from "../api/client";
-import { useCluster } from "./useCluster";
 import { configurationsApi } from "../api/configurations";
 import { epinioQueryClient } from "../api/queryClient";
-import { computed } from "vue";
 import { ConfigurationCreateRequest, ConfigurationBindRequest, ConfigurationPutRequest, ConfigurationResponse } from "../models/configuration/ui-types";
 import { toApiConfigurationCreateRequest, toApiConfigurationBindRequest, toApiConfigurationPutRequest } from "../models/configuration/mappers";
 import { toOperationsResponse } from "../models/application/mappers";
 
-export function useCreateConfiguration(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-
+export function useCreateConfiguration(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, request }: { namespace: string; request: ConfigurationCreateRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await configurationsApi(epinioClient).createConfiguration(namespace, toApiConfigurationCreateRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['configurations', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['configurations'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -30,21 +21,15 @@ export function useCreateConfiguration(store: any, onSuccessCallback?: () => voi
     }, epinioQueryClient);
 }   
 
-export function useBindConfiguration(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useBindConfiguration(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, appName, request }: { namespace: string; appName: string; request: ConfigurationBindRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await configurationsApi(epinioClient).bindApplication(namespace, appName, toApiConfigurationBindRequest(request));
             return toOperationsResponse(response);
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['configurations', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['configurations'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -52,16 +37,10 @@ export function useBindConfiguration(store: any, onSuccessCallback?: () => void)
     }, epinioQueryClient);
 }
 
-export function useUnbindConfiguration(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useUnbindConfiguration(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, appName, configName }: { namespace: string; appName: string; configName: string }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await configurationsApi(epinioClient).unbindConfiguration(namespace, appName, configName);
             if ('operations' in response) {
                 return toOperationsResponse(response);
@@ -69,7 +48,7 @@ export function useUnbindConfiguration(store: any, onSuccessCallback?: () => voi
             return response;
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['configurations', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['configurations'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -77,20 +56,14 @@ export function useUnbindConfiguration(store: any, onSuccessCallback?: () => voi
     }, epinioQueryClient);
 }
 
-export function useUpdateConfiguration(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useUpdateConfiguration(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, configurationName, request }: { namespace: string; configurationName: string; request: ConfigurationPutRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await configurationsApi(epinioClient).updateConfiguration(namespace, configurationName, toApiConfigurationPutRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['configurations', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['configurations'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -98,21 +71,15 @@ export function useUpdateConfiguration(store: any, onSuccessCallback?: () => voi
     }, epinioQueryClient);
 }
 
-export function useDeleteConfiguration(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useDeleteConfiguration(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ namespace, configurationName }: { namespace: string; configurationName: string }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await configurationsApi(epinioClient).deleteConfiguration(namespace, configurationName);
             return toOperationsResponse(response);
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['configurations', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['configurations'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -120,16 +87,10 @@ export function useDeleteConfiguration(store: any, onSuccessCallback?: () => voi
     }, epinioQueryClient);
 }   
 
-export function useBulkRemoveConfigurations(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-  return useMutation({
+export function useBulkRemoveConfigurations(onSuccessCallback?: () => void) {
+    return useMutation({
     mutationFn: async ({ items, deleteImage }: { items: ConfigurationResponse[], deleteImage: boolean }) => {
-        if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-        }
-        const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+        const epinioClient = createEpinioClient(false);
         const api = configurationsApi(epinioClient);
 
         // Delete endpoints are grouped by namespace
@@ -150,7 +111,7 @@ export function useBulkRemoveConfigurations(store: any, onSuccessCallback?: () =
     onMutate: async ({ items }: { items: ConfigurationResponse[], deleteImage: boolean }) => {
         // Optimistically update the cache to remove the deleted items
         epinioQueryClient.setQueryData(
-            ['configurations', cluster.value?.id],
+            ['configurations'],
             (old: ConfigurationResponse[] | undefined) =>
             old?.filter(
                 existing => !items.some(
@@ -163,13 +124,13 @@ export function useBulkRemoveConfigurations(store: any, onSuccessCallback?: () =
 
     onError: () => {
         epinioQueryClient.invalidateQueries({
-            queryKey: ['configurations', cluster.value?.id]
+            queryKey: ['configurations']
         });
     },
 
     onSuccess: () => {
         epinioQueryClient.invalidateQueries({
-            queryKey: ['configurations', cluster.value?.id]
+            queryKey: ['configurations']
         });
 
         if (onSuccessCallback) {

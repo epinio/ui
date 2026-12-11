@@ -6,6 +6,7 @@ generic:
   edit: Edit
   save: Save
   discard: Discard
+  create: Create
   creating: Creating
   updating: Updating
   deleting: Deleting
@@ -16,15 +17,31 @@ generic:
   previous: Previous
   next: Next
   unsavedChanges: You have unsaved changes.
+  areYouSure: Are you sure?
+validation:
+  chars: "{key} contains invalid characters: {chars}"
+  dns:
+    label:
+      startHyphen: "{key} cannot start with a hyphen."
+      endHyphen: "{key} cannot end with a hyphen."
+      emptyLabel: "{key} must be at least {min} character(s) long."
+      tooLongLabel: "{key} cannot exceed {max} characters."
+    hostname:
+      startHyphen: "{key} cannot start with a hyphen."
+      endHyphen: "{key} cannot end with a hyphen."
+      emptyLabel: "{key} must be at least {min} character(s) long."
+      tooLongLabel: "{key} cannot exceed {max} characters."
 typeLabel:
   withoutCount:
     namespaces: Namespaces
     applications: Applications
     services: Services
+    configurations: Configurations
   withCount:
     namespaces: Namespaces {n}
     applications: Applications {n}
     services: Services {n}
+    configurations: Configurations {n}
   namespaces: |-
     {count, plural,
       one { Namespaces }
@@ -264,6 +281,7 @@ epinio:
       title: Application
       titleSubText: Epinio
       instances: Instances
+      namePlaceholder: my-app
       settingsVars:
         title: Application Variables
         keyLabel: Name
@@ -491,6 +509,7 @@ epinio:
     attemptDelete: You are attempting to delete the Namespace
     confirmDelete: Confirm deletion of the Namespace by entering
   services:
+    name: Service
     applicationsNotBound: No applications bound to the Service Instance(s)
     applicationsBound: |-
       {count, plural,
@@ -510,6 +529,7 @@ epinio:
       bind: Error binding Service Instance, please try again.
       optionsFetch: Error fetching options for Service Instance, please try again.
   configurations:
+    name: Configuration
     pairs:
       label: Config Data
       tooltip: Data made available to bound applications via the path <code>/configurations/&lt;configuration name&gt;/&lt;data name&gt;/</code>
@@ -561,6 +581,9 @@ epinio:
     noNamespace: There are no namespaces. Please create one before proceeding
   login:
     login: Log in
+    username: Username
+    password: Password
+    loginWithLocal: Use Local Account
     genericProvider: Log in with Auth Provider
     useGenericProvider: Use Auth Provider
   unsavedChanges:
