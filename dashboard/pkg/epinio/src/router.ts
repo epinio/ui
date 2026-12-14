@@ -5,14 +5,19 @@ import Dashboard from './Dashboard.vue';
 import LoginView from './views/LoginView.vue';
 import NamespacesView from './views/NamespacesView.vue';
 import ApplicationsView from './views/ApplicationsView.vue';
+import ServicesView from './views/ServicesView.vue';
+import ServicesCatalogView from './views/ServicesCatalogView.vue';
+import ConfigurationsView from './views/ConfigurationsView.vue';
+import AppChartsView from './views/AppChartsView.vue';
+import BuilderImagesView from './views/BuilderImagesView.vue';
+import GitConfigsView from './views/GitConfigsView.vue';
+import AboutView from './views/AboutView.vue';
 import epinioAuth from '../utils/auth.js';
 import {
   fetchStandaloneCluster,
 } from '../queries/useCluster.js';
 import { epinioQueryClient } from '../api/queryClient.js';
 import { EpinioAuthTypes } from '../utils/auth.js';
-// import Dashboard from "../pages/c/_cluster/dashboard.vue";
-
 
 const router = createRouter({
   history: createWebHistory(),
@@ -43,7 +48,60 @@ const router = createRouter({
           path: '/applications',
           name: 'applications',
           component: ApplicationsView,
-        }
+        },
+        {
+          path: '/services',
+          name: 'services',
+          children: [
+            {
+              path: '/services/instances',
+              name: 'instances',
+              component: ServicesView,
+            },
+            {
+              path: '/services/catalog',
+              name: 'catalog',
+              component: ServicesCatalogView,
+            }
+          ]
+        },
+        {
+          path: '/advanced',
+          name: 'advanced',
+          children: [
+            {
+              path: '/advanced/configurations',
+              name: 'configurations',
+              component: ConfigurationsView,
+            },
+            {
+              path: '/advanced/charts',
+              name: 'charts',
+              component: AppChartsView,
+            },
+            {
+              path: '/advanced/images',
+              name: 'images',
+              component: BuilderImagesView,
+            },
+            {
+              path: '/advanced/gitconfigs',
+              name: 'gitconfigs',
+              component: GitConfigsView,
+            }
+          ]
+        },
+        {
+          path: '/system',
+          name: 'system',
+          children: [
+            {
+              path: '/system/about',
+              name: 'about',
+              component: AboutView,
+            },
+          ]
+        },
       ]
     },
   ],

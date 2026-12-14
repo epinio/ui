@@ -1,0 +1,179 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { debounce } from 'lodash';
+import { makeActionMenu } from '../../utils/table-formatters';
+import GitConfigModal from '../components/gitconfigs/GitConfigModal.vue';
+import GitConfigDeleteModal from '../components/gitconfigs/GitConfigDeleteModal.vue';
+import { ListResourceRequestParams, ResourceQueryOptions, ResourceTableRow } from '../../models/resource/ui-types';
+import { useGitConfigs } from '../../queries/useGitConfigQueries';
+import { GitConfig } from '../../models/gitconfig/ui-types';
+import { useUser } from '../../queries/useUserQueries';
+import { DEFAULT_SORT_FIELD_MAP } from '../../utils/server-table-sort';
+
+const gitConfigModal = ref<InstanceType<typeof GitConfigModal> | null>(null);
+const gitConfigDeleteModal = ref<InstanceType<typeof GitConfigDeleteModal> | null>(null);
+const tableEl = ref<any>(null);
+
+const { data: user, isError: isErrorUser, error: userError } = useUser();
+
+const requestParams = ref<ListResourceRequestParams>({
+  page: 1,
+  pageSize: 10,
+  search: '',
+});
+
+const requestOptions = ref<ResourceQueryOptions>({
+  enabled: true,
+  polling: true,
+  isTablePagination: true,
+});
+
+const searchQuery = ref<string>('');
+
+watch(searchQuery, (newQuery) => {
+  onSearch(newQuery);
+});
+
+const onSearch = debounce(async (query: string) => {
+  requestParams.value.page = 1;
+  requestParams.value.search = query;
+}, 500);
+
+const {data: gitConfigs, isLoading: isLoadingGitConfigs, isError: isErrorGitConfigs, error: gitConfigsError} = useGitConfigs(requestParams, requestOptions);
+
+const canEdit = computed(() => {
+  return user.value?.permissions?.gitconfig_write || user.value?.permissions?.gitconfig;  
+});
+const canDelete = canEdit;
+const canCreate = canEdit;
+
+const openCreateModal = () => {
+  gitConfigModal.value?.openCreate();
+};
+
+const openDeleteModal = (gitConfig: GitConfig) => {
+  gitConfigDeleteModal.value?.openDelete(gitConfig);
+};
+
+
+const displayRows = computed(() => {
+  if (!gitConfigs.value) {
+    return [];
+  }
+
+  const rows: ResourceTableRow<GitConfig>[] = (gitConfigs.value.items ?? []).map((gc) => ({
+    ...gc,
+    id: gc.meta.name,
+    availableActions: [{
+      label: 'Delete',
+      action: () => openDeleteModal(gc),
+      enabled: canDelete.value,
+      visible: canDelete.value,
+      danger: true,
+    }],
+    canDelete: canDelete.value,
+  }));
+  return rows;
+});
+
+const columns = [
+  {
+    field: 'meta.name',
+    label: 'Name'
+  },
+  {
+    field: 'provider',
+    label: 'Provider',
+    formatter: 'gitProviders'
+  },
+  {
+    field: 'url',
+    label: 'URL'
+  },
+  {
+    field:     'meta.createdAt',
+    label:     'Age',
+    formatter: 'age'
+  }
+];
+
+const setTableRef = (el: any) => {
+  if (el) {
+    tableEl.value = el;
+    el.renderActions = makeActionMenu;
+  }
+};
+</script>
+
+<template>
+  <div id="modal-container-element">
+    <div class="heading">
+      <h1>Git Configs</h1>
+      <div class="actions">
+        <trailhand-button
+          v-if="canCreate"
+          variant="primary"
+          @click="openCreateModal()"
+        >
+          {{ t('generic.create') }}
+        </trailhand-button>
+        <trailhand-text-input
+          :value="searchQuery"
+          placeholder="Search..."
+          @text-input-change="(e: CustomEvent) => searchQuery = e.detail.value"
+        ></trailhand-text-input>
+      </div>
+    </div>
+    <trailhand-banner
+      v-if="isErrorUser"
+      variant="error"
+      :description="userError?.message || t('epinio.user.errors.fetch')"
+    />  
+    <trailhand-banner
+      v-if="isErrorGitConfigs"
+      variant="error"
+      :description="gitConfigsError?.message || t('epinio.gitconfigs.errors.fetch')"
+    />  
+    <trailhand-table
+      :ref="setTableRef"
+      :rows="displayRows"
+      :columns="columns"
+      :server-side="true"
+      :searchable="false"
+      :total-items="gitConfigs?.totalItems ?? 0"
+      :current-page="requestParams.page"
+      :loading="isLoadingGitConfigs"
+      key-field="id"
+      @page-change="(e: CustomEvent) => { requestParams.page = e.detail.page; }"
+      @column-sort="(e: CustomEvent) => { requestParams.sort = DEFAULT_SORT_FIELD_MAP[e.detail.columnField]; requestParams.sortDir = e.detail.sortDirection; requestParams.page = 1; }"
+    />
+  </div>
+  <GitConfigModal ref="gitConfigModal" />
+  <GitConfigDeleteModal ref="gitConfigDeleteModal" />
+</template>
+
+<style lang="scss" scoped>
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+trailhand-table {
+  --sortable-table-row-hover-bg: var(--sortable-table-hover-bg);
+  --sortable-table-header-hover-bg: var(--sortable-table-hover-bg);
+  --sortable-table-header-sorted-bg: var(--sortable-table-hover-bg);
+}
+
+</style>

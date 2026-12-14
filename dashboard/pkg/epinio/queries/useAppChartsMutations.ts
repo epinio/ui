@@ -7,21 +7,14 @@ import { computed } from "vue";
 import { AppChartCreateRequest, AppChartUpdateRequest, AppChartPushRequest } from "../models/appcharts/ui-types";
 import { toApiAppChartCreateRequest, toApiAppChartUpdateRequest, toAppChartPushFormData, toAppChartPushResponse } from "../models/appcharts/mappers";
 
-export function useCreateAppChart(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
-
+export function useCreateAppChart(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ request }: { request: AppChartCreateRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await appChartsApi(epinioClient).createAppChart(toApiAppChartCreateRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -29,21 +22,15 @@ export function useCreateAppChart(store: any, onSuccessCallback?: () => void) {
     }, epinioQueryClient);
 }   
 
-export function usePushAppChart(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function usePushAppChart(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ request }: { request: AppChartPushRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             const response = await appChartsApi(epinioClient).pushAppChart(toAppChartPushFormData(request));
             return toAppChartPushResponse(response);
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -51,21 +38,15 @@ export function usePushAppChart(store: any, onSuccessCallback?: () => void) {
     }, epinioQueryClient);
 }
 
-export function useUpdateAppChart(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useUpdateAppChart(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ name, request }: { name: string, request: AppChartUpdateRequest }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await appChartsApi(epinioClient).updateAppChart(name, toApiAppChartUpdateRequest(request));
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts', cluster.value?.id] });
-            epinioQueryClient.invalidateQueries({ queryKey: ['appchart', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts'] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['appchart'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }
@@ -73,20 +54,14 @@ export function useUpdateAppChart(store: any, onSuccessCallback?: () => void) {
     }, epinioQueryClient);
 }
 
-export function useDeleteAppChart(store: any, onSuccessCallback?: () => void) {
-    const { data: cluster } = useCluster(store);
-    const isExtension = computed(() => !!store.getters['isSingleProduct'] === false);
-
+export function useDeleteAppChart(onSuccessCallback?: () => void) {
     return useMutation({
         mutationFn: async ({ name }: { name: string }) => {
-            if (!cluster?.value) {
-                throw new Error('Cluster is not available');
-            }
-            const epinioClient = createEpinioClient(cluster.value, isExtension.value);
+            const epinioClient = createEpinioClient(false);
             return await appChartsApi(epinioClient).deleteAppChart(name);
         },
         onSuccess: () => {
-            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts', cluster.value?.id] });
+            epinioQueryClient.invalidateQueries({ queryKey: ['appcharts'] });
             if (onSuccessCallback) {
                 onSuccessCallback();
             }

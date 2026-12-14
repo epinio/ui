@@ -28,9 +28,9 @@ const items: NavItem[] = [
     icon: 'folderPlus',
     children: [
       { id: 'configurations', label: 'Configurations', icon: 'sliders' },
-      { id: 'app-charts', label: 'Application Charts', icon: 'chartLine' },
-      { id: 'builder-images', label: 'Builder Images', icon: 'hammer' },
-      { id: 'git-configs', label: 'Git Configurations', icon: 'codeBranch' },
+      { id: 'charts', label: 'Application Charts', icon: 'chartLine' },
+      { id: 'images', label: 'Builder Images', icon: 'hammer' },
+      { id: 'gitconfigs', label: 'Git Configurations', icon: 'codeBranch' },
     ],
   },
     {

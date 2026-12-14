@@ -1,5 +1,5 @@
-import { ApiClusterInfo } from "./api-types";
-import { ClusterInfo } from "./ui-types";
+import { ApiClusterInfo, ApiReportResponse, ApiSupportBundleRequestParams } from "./api-types";
+import { ClusterInfo, ReportResponse, SupportBundleRequestParams } from "./ui-types";
 
 export function toClusterInfo(apiClusterInfo: ApiClusterInfo): ClusterInfo {
     return {
@@ -9,4 +9,15 @@ export function toClusterInfo(apiClusterInfo: ApiClusterInfo): ClusterInfo {
         platform: apiClusterInfo.platform,
         version: apiClusterInfo.version,
     };
+}
+
+export function toReportResponse(apiReportResponse: ApiReportResponse) : ReportResponse {
+    return apiReportResponse;
+}
+
+export function toApiSupportBundleRequestParams(supportBundleRequestParams: SupportBundleRequestParams): ApiSupportBundleRequestParams {
+    return {
+        include_apps: supportBundleRequestParams.includeApps,
+        tail: supportBundleRequestParams.tail
+    }
 }

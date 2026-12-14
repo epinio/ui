@@ -562,6 +562,7 @@ epinio:
         placeholderWithOptions: Select the type of Service to create
         failedWaitingForServiceInstance: Service instance was created but failed to be returned by Epinio, no applications were bound
   catalogService:
+    name: Catalog Service
     tableHeaders:
       shortDesc: Headline
       desc: Description
@@ -592,6 +593,7 @@ epinio:
     discard: Discard Changes
     warning: You have unsaved changes.
   appCharts:
+    name: Application Chart
     errors:
       delete: Error deleting App Chart, please try again.
       fetch: Error fetching App Charts, please try again.
@@ -599,6 +601,7 @@ epinio:
       update: Error updating App Chart, please try again.
       save: Error saving App Chart, please try again.
   builderImages:
+    name: Builder Image
     errors:
       delete: Error deleting Builder Image, please try again.
       fetch: Error fetching Builder Images, please try again.
@@ -606,6 +609,7 @@ epinio:
       update: Error updating Builder Image, please try again.
       save: Error saving Builder Image, please try again.\
   gitConfigs:
+    name: Git Config
     errors:
       save: Error saving Git Configuration, please try again.
       create: Error creating Git Configuration, please try again.
@@ -855,3 +859,51 @@ model:
   authConfig:
     provider:
       epinio: Auth Provider
+about:
+  title: About
+  versions:
+    downloadImages: "Download {listName} images list"
+    downloadCli: "Download CLI for {os}"
+    githubRepo: "Open GitHub repository for the {name} component"
+    title: Versions
+    component: Component
+    version: Version
+    cli: CLI
+    helm: Helm
+    machine: Machine
+    rancher: Rancher
+    releaseNotes: 'View release notes'
+  os:
+    mac: macOS
+    windows: Windows
+    linux: Linux
+  downloadImageList:
+    title: Image Lists
+  downloadCLI:
+    title: CLI Downloads
+  diagnostic:
+    title: Diagnostics
+    checkboxTooltip: Supplement diagnostics data with response times for the top 10 resources. These may take a while to complete
+    checkboxLabel: Make additional requests
+    systemInformation:
+      subtitle: System Information
+      browser: Browser
+      browserInfo: "User Agent: {userAgent}, Language: {language}, Cookies Enabled: {cookieEnabled}"
+      system: System
+      jsMemory: Javascript Memory
+      deviceMemory: "Device Memory: {deviceMemory}"
+      hardwareConcurrency: "Hardware Concurrency: {hardwareConcurrency}"
+      os: "OS: {platform}"
+      memJsHeapLimit: "Heap Size limit: {jsHeapSizeLimit}"
+      memTotalJsHeapSize: "Total Heap Size: {totalJSHeapSize}"
+      memUsedJsHeapSize: "Used Heap Size: {usedJSHeapSize}"
+    logs:
+      subtitle: Latest Logs
+    resourceCounts: |-
+      {count, plural,
+        one { Resource Counts by Cluster ({count} cluster)}
+        other { Resource Counts by Cluster ({count} clusters)}
+      }
+    modal:
+      title: Response times have not yet been generated.
+      body: Generate response times to offer more specific information.
