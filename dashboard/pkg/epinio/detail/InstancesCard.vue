@@ -182,7 +182,7 @@ const showScaleSpinner = computed(() => isUpdatingApp.value);
                 </div>
             </div>
             <a
-                href="https://docs.epinio.io/"
+                href="https://docs.epinio.io/how-to/operator/operations/monitor_with_grafana"
                 target="_blank"
                 class="origin-link align-self"
             >Additional Observability</a>
