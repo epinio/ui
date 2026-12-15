@@ -3,20 +3,19 @@ import { ref, computed, watch } from 'vue'
 import type { ResourceQueryOptions } from '../../models/resource/ui-types';
 import { useCatalogServices } from '../../queries/useCatalogServicesQueries';
 import { useUser } from '../../queries/useUserQueries';
-import { EPINIO_TYPES } from '../../types'
 import CatalogServiceModal from '../components/services/CatalogServiceModal.vue';
 import CatalogServiceDeleteModal from '../components/services/CatalogServiceDeleteModal.vue';
 import { debounce } from 'lodash';
 import { ListResourceRequestParams } from '../../models/resource/ui-types';
 import { ResourceTableRow } from '../../models/resource/ui-types';
 import { CatalogService } from '../../models/catalogservice/ui-types';
-import { createEpinioRoute } from '../../utils/custom-routing';
 import { t } from '../i18n';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
 
 const catalogServiceModal = ref<InstanceType<typeof CatalogServiceModal> | null>(null);
 const deleteModal = ref<InstanceType<typeof CatalogServiceDeleteModal> | null>(null);
-
-const resource: string = EPINIO_TYPES.CATALOG_SERVICE;
 
 const { data: user, isError: isErrorUser, error: userError } = useUser();
 
@@ -90,12 +89,7 @@ function openEditModal(catalogService: CatalogService) {
 }
 
 const showDetails = (catalogService: CatalogService) => {
-//   const route = createEpinioRoute('c-cluster-resource-id', {
-//     cluster:   store.getters['clusterId'],
-//     resource:  resource,
-//     id: catalogService.meta.name,
-//   });
-//   store.$router.push(route);
+  router.push(`/services/catalog/${catalogService.meta.name}`)
 }
 </script>
 

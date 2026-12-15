@@ -31,16 +31,20 @@ export function makeRouterLinks(
 
   items.forEach((item, index) => {
     const a = document.createElement('a');
+    const location = item.detailLocation.startsWith('/')
+        ? item.detailLocation
+        : `/${item.detailLocation}`;
 
     try {
-      a.href = router.resolve(item.detailLocation).href;
+      a.href = router.resolve(location).href;
+      
     } catch {
       a.href = '#';
     }
 
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      router.push(item.detailLocation);
+      router.push(location);
     });
 
     a.textContent = item.meta.name;
@@ -82,7 +86,7 @@ export function makeNameLinks(
     //   id:        name,
     //   namespace: opts.namespace ?? '',
     // }),
-    detailLocation: `${opts.namespace ? `namespace/${opts.namespace}` : ''}/${opts.resource}/${name}`
+    detailLocation: `${opts.namespace ? `namespaces/${opts.namespace}` : ''}/${opts.resource}/${name}`
   }));
 
   return makeRouterLinksOrEmpty(items, router);

@@ -12,6 +12,8 @@ import AppChartsView from './views/AppChartsView.vue';
 import BuilderImagesView from './views/BuilderImagesView.vue';
 import GitConfigsView from './views/GitConfigsView.vue';
 import AboutView from './views/AboutView.vue';
+import ApplicationDetailView from './views/ApplicationDetailView.vue';
+import CatalogServiceDetailView from './views/CatalogServiceDetailView.vue';
 import epinioAuth from '../utils/auth.js';
 import {
   fetchStandaloneCluster,
@@ -50,6 +52,11 @@ const router = createRouter({
           component: ApplicationsView,
         },
         {
+          path: '/namespaces/:namespace/applications/:application',
+          name: 'application-details',
+          component: ApplicationDetailView,
+        },
+        {
           path: '/services',
           name: 'services',
           children: [
@@ -62,6 +69,11 @@ const router = createRouter({
               path: '/services/catalog',
               name: 'catalog',
               component: ServicesCatalogView,
+            },
+            {
+              path: '/services/catalog/:service',
+              name: 'catalog-service-details',
+              component: CatalogServiceDetailView
             }
           ]
         },

@@ -198,6 +198,7 @@ function openView(row: ServiceInstance) {
   
   namespaceRequestOptions.value.enabled = true;
   catalogServiceRequestOptions.value.enabled = true;
+
   showModal.value = true;
 }
 

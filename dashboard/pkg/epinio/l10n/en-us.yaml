@@ -18,6 +18,8 @@ generic:
   next: Next
   unsavedChanges: You have unsaved changes.
   areYouSure: Are you sure?
+  cpu: CPU
+  memory: Memory
 validation:
   chars: "{key} contains invalid characters: {chars}"
   dns:
@@ -31,6 +33,7 @@ validation:
       endHyphen: "{key} cannot end with a hyphen."
       emptyLabel: "{key} must be at least {min} character(s) long."
       tooLongLabel: "{key} cannot exceed {max} characters."
+  error: Error
 typeLabel:
   withoutCount:
     namespaces: Namespaces
@@ -190,6 +193,10 @@ epinio:
       boundServices: Bound Services
       deployedBy: Last Deployed By
     detail:
+      timings:
+        title: Last Successful Lifecycle Timing
+        build: Build
+        deploy: Deploy
       counts:
         label: Counts
         services: Services
@@ -214,7 +221,16 @@ epinio:
             deployed: Deployed
         commits:
           redeploy: Select `Redeploy` to update the application from the given commit.
-
+      errors:
+        pod:
+          title: Application Instance Error
+          text: One or more of your application instances have failed. See the Instances table below for additional information.
+        staging:
+          title: Application Staging Error
+      warnings:
+        stale:
+          title: Stale Build
+          text: Your running build does not match the latest build. 
       tables:
         label: Resources
         instances: Instances
