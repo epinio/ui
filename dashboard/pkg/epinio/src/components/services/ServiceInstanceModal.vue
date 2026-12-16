@@ -18,6 +18,9 @@ const namespacesStore = useNamespaceStore();
 const { selected: activeNamespaces } = storeToRefs(namespacesStore);
 
 import isEqual from 'lodash/isEqual';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 // Modal open state
 const showModal = ref(false);
@@ -312,40 +315,40 @@ async function onSubmit() {
         ...newBindApps.map((a: string) => bindService({ namespace: svc.meta?.namespace || '', serviceName: serviceName || '', request: { appName: a } })),
         ...unbindApps.map((a: string) => unbindService({ namespace: svc.meta?.namespace || '', serviceName: serviceName || '', request: { appName: a } })),
       ]).then(() => {
-        // TBD: SEND NOTIFICATION
-        // store.dispatch('growl/success', {
-        //   title:   t(`epinio.growl.service.both.success.title`),
-        //   message: t(`epinio.growl.service.both.success.message`, { name: svc.meta?.name }),
-        // });
+        notify.success({
+          title:   t(`epinio.growl.service.both.success.title`),
+          message: t(`epinio.growl.service.both.success.message`, { name: svc.meta?.name }),
+        });
       })
     }
     
   }
 }
 
-watchEffect(() => {
-  if (bindServiceError.value) {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title: t('epinio.growl.serviceInstance.bind.error.title'),
-    //   message: t('epinio.growl.serviceInstance.bind.error.message'),
-    // });
+// Separate watchers so each error notifies once, when it first turns on
+watch(bindServiceError, (isError) => {
+  if (isError) {
+    notify.error({
+      title:   t('epinio.growl.serviceInstance.bind.error.title'),
+      message: t('epinio.growl.serviceInstance.bind.error.message'),
+    });
   }
-  if (unbindServiceError.value) {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title: t('epinio.growl.serviceInstance.unbind.error.title'),
-    //   message: t('epinio.growl.serviceInstance.unbind.error.message'),
-    // });
+});
+
+watch(unbindServiceError, (isError) => {
+  if (isError) {
+    notify.error({
+      title:   t('epinio.growl.serviceInstance.unbind.error.title'),
+      message: t('epinio.growl.serviceInstance.unbind.error.message'),
+    });
   }
 });
 
 const handleSuccess = (type: 'create' | 'update') => {
-  // TBD: SEND NOTIFICAITON  
-//   store.dispatch('growl/success', {
-//     title:   t(`epinio.growl.serviceInstance.${type}.success.title`),
-//     message: t(`epinio.growl.serviceInstance.${type}.success.message`, { name: formName.value }),
-//   });
+  notify.success({
+    title:   t(`epinio.growl.serviceInstance.${type}.success.title`),
+    message: t(`epinio.growl.serviceInstance.${type}.success.message`, { name: formName.value }),
+  });
 };
 
 const onNamespaceFilter = debounce((query: string) => {

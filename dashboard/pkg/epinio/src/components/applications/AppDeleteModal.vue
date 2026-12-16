@@ -2,6 +2,9 @@
 import { ref } from 'vue';
 import { useDeleteApplication } from '../../../queries/useApplicationMutations';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const {mutate: deleteApplication, isPending: isDeletingApplication, isError: deleteApplicationError, error: deleteApplicationErrorData} = useDeleteApplication(handleSuccess);
 
@@ -34,11 +37,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-  // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t('epinio.growl.application.delete.success.title'),
-//     message: t('epinio.growl.application.delete.success.message', { name: appToDelete.value?.meta.name }),
-//   });
+  notify.success({
+    title:   t('epinio.growl.application.delete.success.title'),
+    message: t('epinio.growl.application.delete.success.message', { name: appToDelete.value?.meta.name }),
+  });
   closeDelete();
 }
 

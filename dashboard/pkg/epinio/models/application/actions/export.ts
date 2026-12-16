@@ -6,6 +6,8 @@ import { APPLICATION_PARTS } from "../../../types";
 import { AppExportCancelMap } from "../ui-types";
 import JSZip from "jszip";
 import { createEpinioClient } from "../../../api/client";
+import { t } from "../../../src/i18n";
+import { useNotificationsStore } from "../../../store/notifications";
 
 export async function fetchApplicationPart(namespace: string, app: string, part: string, signal?: AbortSignal) {
     const epinioClient = createEpinioClient(false);
@@ -23,11 +25,10 @@ export async function createManifest(app: App) {
         await downloadFile(fileName, manifest, 'application/yaml');
     } catch (e) {
         console.log(e);
-        // TBD: SEND NOTIFICATION
-        // store.dispatch('growl/error', {
-        //     title:   t('epinio.growl.application.manifest.error.title'),
-        //     message: t('epinio.growl.application.manifest.error.message'),
-        // }, { root: true });
+        useNotificationsStore().error({
+            title:   t('epinio.growl.application.manifest.error.title'),
+            message: t('epinio.growl.application.manifest.error.message'),
+        });
         throw e;
     }
 }

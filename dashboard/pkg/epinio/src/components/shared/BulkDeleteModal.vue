@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue';
 import { epinioExceptionToErrorsArray } from '../../../utils/errors';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const LARGE_BATCH_WARNING_THRESHOLD = 25;
 const MAX_VISIBLE_NAMES = 5;
@@ -73,18 +76,16 @@ async function onSubmitDelete() {
     await props.bulkRemove(items, deleteFromRegistry.value, deletePVC.value);
     emit('deleted', items);
     closeDelete();
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //   title:   `${ count } ${ label } Deleted`,
-    //   message: `${ count } ${ label } successfully deleted.`,
-    // });
+    notify.success({
+      title:   `${ count } ${ label } Deleted`,
+      message: `${ count } ${ label } successfully deleted.`,
+    });
   } catch (e: any) {
     errors.value = epinioExceptionToErrorsArray(e);
-    // TBD: SEND NOTICIATION
-    // store.dispatch('growl/error', {
-    //   title:   `${ label } Deletion Failed`,
-    //   message: `Failed to delete one or more ${ label }. Please check the list and try again.`,
-    // });
+    notify.error({
+      title:   `${ label } Deletion Failed`,
+      message: `Failed to delete one or more ${ label }. Please check the list and try again.`,
+    });
   } finally {
     emit('settled', items);
     deleting.value = false;

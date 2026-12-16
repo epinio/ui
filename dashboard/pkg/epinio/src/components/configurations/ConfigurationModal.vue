@@ -11,6 +11,9 @@ import { useApplications } from '../../../queries/useApplicationQueries';
 import { useNamespaceStore } from '../../../store/namespaces';
 import { t } from '../../i18n';
 import { storeToRefs } from 'pinia';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const namespacesStore = useNamespaceStore();
 const { selected: activeNamespaces } = storeToRefs(namespacesStore);
@@ -341,12 +344,11 @@ async function onSubmit() {
         ...newBindApps.map(appName => bindConfiguration({ namespace: capturedNamespace, appName, request: { names: [capturedName] } })),
         ...unbindApps.map(appName => unbindConfiguration({ namespace: capturedNamespace, appName, configName: capturedName }))
       ]).then(() => {
-    // TBD: SEND NOTIFICATION
-    //   store.dispatch('growl/success', {
-    //     title:   t(`epinio.growl.configuration.bindings.success.title`),
-    //     message: t(`epinio.growl.configuration.bindings.success.message`, { name: capturedName }),
-    //   });
-    });
+        notify.success({
+          title:   t(`epinio.growl.configuration.bindings.success.title`),
+          message: t(`epinio.growl.configuration.bindings.success.message`, { name: capturedName }),
+        });
+      });
     }
   }
 }
@@ -361,29 +363,30 @@ const onApplicationFilter = debounce((query: string) => {
   applicationRequestParams.value.search = query;
 }, 500);
 
-watchEffect(() => {
-  if (bindConfigurationError.value) {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title: t('epinio.growl.serviceInstance.bind.error.title'),
-    //   message: t('epinio.growl.serviceInstance.bind.error.message'),
-    // });
+// Separate watchers so each error notifies once, when it first turns on
+watch(bindConfigurationError, (isError) => {
+  if (isError) {
+    notify.error({
+      title:   t('epinio.growl.serviceInstance.bind.error.title'),
+      message: t('epinio.growl.serviceInstance.bind.error.message'),
+    });
   }
-  if (unbindConfigurationError.value) {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title: t('epinio.growl.serviceInstance.unbind.error.title'),
-    //   message: t('epinio.growl.serviceInstance.unbind.error.message'),
-    // });
+});
+
+watch(unbindConfigurationError, (isError) => {
+  if (isError) {
+    notify.error({
+      title:   t('epinio.growl.serviceInstance.unbind.error.title'),
+      message: t('epinio.growl.serviceInstance.unbind.error.message'),
+    });
   }
 });
 
 const handleSuccess = (type: 'create' | 'update') => {
-  // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t(`epinio.growl.configuration.${type}.success.title`),
-//     message: t(`epinio.growl.configuration.${type}.success.message`, { name: formName.value }),
-//   });
+  notify.success({
+    title:   t(`epinio.growl.configuration.${type}.success.title`),
+    message: t(`epinio.growl.configuration.${type}.success.message`, { name: formName.value }),
+  });
 };
 
 // watch namespace changes to fetch applications for the selected namespace

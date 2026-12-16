@@ -1,8 +1,9 @@
 import { openTab } from "../../../utils/dock-state";
 import { App } from "../ui-types";
+import { t } from "../../../src/i18n";
+import { useNotificationsStore } from "../../../store/notifications";
 
 export function showAppLog(app: App) {
-    // const t = store.getters['i18n/t']
     try {
         openTab({
             id:        `epinio-${ app.meta.namespace }/${ app.meta.name }-app-logs`,
@@ -16,26 +17,24 @@ export function showAppLog(app: App) {
         });
     } catch (e) {
         console.log(e);
-        // TBD: SEND NOTIFICATION
-        // store.dispatch('growl/error', {
-        //     title:   t('epinio.growl.application.appLogs.error.title'),
-        //     message: t('epinio.growl.application.appLogs.error.message'),
-        // }, { root: true });
+        useNotificationsStore().error({
+            title:   t('epinio.growl.application.appLogs.error.title'),
+            message: t('epinio.growl.application.appLogs.error.message'),
+        });
     }
 }
 
 export function showStagingLog(app: App) {
     const stageId = app.stageId;
 
-    // TBD: SEND NOTIFICATION
-    // if (!stageId) {
-    //     store.dispatch('growl/error', {
-    //         title:   t('epinio.growl.application.buildLogs.noInfo.title'),
-    //         message: t('epinio.growl.application.buildLogs.noInfo.message', { name: app.meta.name }),
-    //     }, { root: true });
+    if (!stageId) {
+        useNotificationsStore().error({
+            title:   t('epinio.growl.application.buildLogs.noInfo.title'),
+            message: t('epinio.growl.application.buildLogs.noInfo.message', { name: app.meta.name }),
+        });
 
-    //     return;
-    // }
+        return;
+    }
 
     try {
         openTab({
@@ -51,10 +50,9 @@ export function showStagingLog(app: App) {
         });
     } catch (e) {
         console.log(e);
-        // TBD: SEND NOTIFICATION
-        // store.dispatch('growl/error', {
-        //     title:   t('epinio.growl.application.buildLogs.error.title'),
-        //     message: t('epinio.growl.application.buildLogs.error.message'),
-        // }, { root: true });
+        useNotificationsStore().error({
+            title:   t('epinio.growl.application.buildLogs.error.title'),
+            message: t('epinio.growl.application.buildLogs.error.message'),
+        });
     }
 }

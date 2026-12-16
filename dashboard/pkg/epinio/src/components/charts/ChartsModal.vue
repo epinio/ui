@@ -17,6 +17,9 @@ import {
 import isEqual from 'lodash/isEqual';
 import sortBy from 'lodash/sortBy';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 // Modal open state
 const showModal = ref(false);
@@ -366,11 +369,10 @@ async function onSubmit() {
 }
 
 const handleSuccess = (type: 'create' | 'update') => {
-    // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t(`epinio.growl.appCharts.${type}.success.title`),
-//     message: t(`epinio.growl.appCharts.${type}.success.message`, { name: chartName.value }),
-//   });
+  notify.success({
+    title:   t(`epinio.growl.appCharts.${type}.success.title`),
+    message: t(`epinio.growl.appCharts.${type}.success.message`, { name: chartName.value }),
+  });
 };
 
 defineExpose({ openCreate, openEdit, openView });

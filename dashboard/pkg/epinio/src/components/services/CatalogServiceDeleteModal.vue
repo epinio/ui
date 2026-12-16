@@ -3,6 +3,9 @@ import { ref } from 'vue';
 import { CatalogService } from '../../../models/catalogservice/ui-types';
 import { useDeleteCatalogService } from '../../../queries/useCatalogServiceMutation';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 
 const showDeleteModal = ref<boolean>(false);
@@ -32,11 +35,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //     title:   t('epinio.growl.catalogServices.delete.success.title'),
-    //     message: t('epinio.growl.catalogServices.delete.success.message', { name: catalogServiceToDelete.value?.meta.name }),
-    // });
+    notify.success({
+        title:   t('epinio.growl.catalogServices.delete.success.title'),
+        message: t('epinio.growl.catalogServices.delete.success.message', { name: catalogServiceToDelete.value?.meta.name }),
+    });
     emit('deleted');
     closeDelete();
 };

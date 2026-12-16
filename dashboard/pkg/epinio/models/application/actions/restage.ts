@@ -5,6 +5,8 @@ import { toAppState, appToAppDeployRequest } from "../mappers";
 import {  AppMeta } from "../ui-types";
 import { epinioQueryClient } from "../../../api/queryClient";
 import { showAppLog, showStagingLog } from "./logs";
+import { t } from "../../../src/i18n";
+import { useNotificationsStore } from "../../../store/notifications";
 
 export interface BuildCache {
   blobUid?: string;
@@ -47,14 +49,14 @@ async function waitForOperation(
 export async function restartApp(
   app: App,
 ) {
-  // TBD: SEND NOTIFICATION
-  // store.dispatch('growl/info', {
-  //   title:   t('epinio.growl.application.restart.info.title'),
-  //   message: t('epinio.growl.application.restart.info.message'),
-  // });
+  const notify = useNotificationsStore();
 
- 
-  const isExtension       = false;
+  notify.info({
+    title:   t('epinio.growl.application.restart.info.title'),
+    message: t('epinio.growl.application.restart.info.message'),
+  });
+
+  const isExtension      = false;
   const client            = createEpinioClient(isExtension);
   const api               = applicationsApi(client);
   const { namespace, name } = app.meta;
@@ -63,19 +65,17 @@ export async function restartApp(
     const response = await api.restart(namespace, name);
     showAppLog(app);
     await waitForOperation(api, namespace, name, response.id);
-    
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //   title:   t('epinio.growl.application.restart.success.title'),
-    //   message: t('epinio.growl.application.restart.success.message', { name }),
-    // });
+
+    notify.success({
+      title:   t('epinio.growl.application.restart.success.title'),
+      message: t('epinio.growl.application.restart.success.message', { name }),
+    });
   } catch (e) {
     console.error(e);
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title:   t('epinio.growl.application.restart.error.title'),
-    //   message: t('epinio.growl.application.restart.error.message'),
-    // });
+    notify.error({
+      title:   t('epinio.growl.application.restart.error.title'),
+      message: t('epinio.growl.application.restart.error.message'),
+    });
   } finally {
     epinioQueryClient.invalidateQueries({ queryKey: ['applications'] });
   }
@@ -85,20 +85,20 @@ export async function restartApp(
 export async function restageApp(
   app: App,
 ) {
+  const notify = useNotificationsStore();
+
   if (!app.canRetryBuild) {
-    // TBD: NOTIFCATION
-    // store.dispatch('growl/error', {
-    //   title:   t('epinio.growl.application.restage.error.title'),
-    //   message: 'No reusable source available to rebuild',
-    // });
+    notify.error({
+      title:   t('epinio.growl.application.restage.error.title'),
+      message: 'No reusable source available to rebuild',
+    });
     return;
   }
 
-  // TBD: SEND NOTIFICATION
-  // store.dispatch('growl/info', {
-  //   title:   t('epinio.growl.application.restage.info.title'),
-  //   message: t('epinio.growl.application.restage.info.message'),
-  // });
+  notify.info({
+    title:   t('epinio.growl.application.restage.info.title'),
+    message: t('epinio.growl.application.restage.info.message'),
+  });
 
   const isExtension       = false;
   const client            = createEpinioClient(isExtension);
@@ -109,18 +109,16 @@ export async function restageApp(
     const response = await api.deploy(namespace, name, appToAppDeployRequest(app, true));
     await waitForOperation(api, namespace, name, response.id, { onStageId: (id) => showStagingLog({...app, stageId: id}) });
 
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //   title:   t('epinio.growl.application.restage.success.title'),
-    //   message: t('epinio.growl.application.restage.success.message', { name }),
-    // });
+    notify.success({
+      title:   t('epinio.growl.application.restage.success.title'),
+      message: t('epinio.growl.application.restage.success.message', { name }),
+    });
   } catch (e: any) {
     console.error(e);
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/error', {
-    //   title:   t('epinio.growl.application.restage.error.title'),
-    //   message: e?.message || t('epinio.growl.application.restage.error.message'),
-    // });
+    notify.error({
+      title:   t('epinio.growl.application.restage.error.title'),
+      message: e?.message || t('epinio.growl.application.restage.error.message'),
+    });
   } finally {
     epinioQueryClient.invalidateQueries({ queryKey: ['applications' ] });
   }
