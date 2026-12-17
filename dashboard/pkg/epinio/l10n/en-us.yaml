@@ -597,7 +597,15 @@ epinio:
   warnings:
     noNamespace: There are no namespaces. Please create one before proceeding
   login:
+    title: Log in to Epinio
     login: Log in
+    loggingIn: Logging in...
+    failed: Login failed
+    required: '{fields} required'
+    or: or
+    tagline: From code to URL in one step.
+    newToEpinio: New to Epinio?
+    readDocs: Read the docs
     username: Username
     password: Password
     loginWithLocal: Use Local Account
