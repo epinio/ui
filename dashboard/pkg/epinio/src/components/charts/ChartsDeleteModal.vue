@@ -3,6 +3,9 @@ import { ref } from 'vue';
 import { useDeleteAppChart } from '../../../queries/useAppChartsMutations';
 import { AppChart } from '../../../models/appcharts/ui-types';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showDeleteModal = ref<boolean>(false);
 const chartToDelete = ref<AppChart | null>(null);
@@ -31,11 +34,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICAITON
-    // store.dispatch('growl/success', {
-    //     title:   t('epinio.growl.appCharts.delete.success.title'),
-    //     message: t('epinio.growl.appCharts.delete.success.message', { name: chartToDelete.value?.meta.name }),
-    // });
+    notify.success({
+        title:   t('epinio.growl.appCharts.delete.success.title'),
+        message: t('epinio.growl.appCharts.delete.success.message', { name: chartToDelete.value?.meta.name }),
+    });
     emit('deleted');
     closeDelete();
 };

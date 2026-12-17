@@ -3,6 +3,9 @@ import { ref, computed } from 'vue';
 import { useDeleteConfiguration, useUnbindConfiguration } from '../../../queries/useConfigurationMutations';
 import { ConfigurationResponse } from '../../../models/configuration/ui-types';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showModal = ref(false);
 const configToDelete = ref<ConfigurationResponse | null>(null);
@@ -32,11 +35,10 @@ async function onSubmitDelete() {
                 deleteConfiguration({ namespace: configToDelete.value!.meta.namespace, configurationName: configToDelete.value!.meta.name });
             })
             .catch((error) => {
-                // TBD: SEND NOTIFICATION
-                // store.dispatch('growl/error', {
-                //     title: t('epinio.services.errors.unbind.error.title'),
-                //     message: error?.message || t('epinio.services.errors.unbind.error.message'),
-                // });
+                notify.error({
+                    title: t('epinio.services.errors.unbind.error.title'),
+                    message: error?.message || t('epinio.services.errors.unbind.error.message'),
+                });
             });
     } else {
         deleteConfiguration({ namespace: configToDelete.value.meta.namespace, configurationName: configToDelete.value.meta.name });
@@ -44,11 +46,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t('epinio.growl.configuration.delete.success.title'),
-//     message: t('epinio.growl.configuration.delete.success.message', { name: configToDelete.value?.meta.name }),
-//   });
+  notify.success({
+    title:   t('epinio.growl.configuration.delete.success.title'),
+    message: t('epinio.growl.configuration.delete.success.message', { name: configToDelete.value?.meta.name }),
+  });
   closeDelete();
 }
 

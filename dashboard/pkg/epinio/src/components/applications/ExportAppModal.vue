@@ -5,6 +5,9 @@ import { App } from '../../../models/application/ui-types';
 import { createManifest, exportChartAndImages } from '../../../models/application/actions/export';
 import { AppExportCancelMap } from '../../../models/application/ui-types';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showModal = ref(false);
 const activeTab = ref<string | number>('manifest')
@@ -42,11 +45,10 @@ const exportApplicationManifest = async () => {
       await delayBeforeClose(1500);
     }
 
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //   title:   t('epinio.growl.application.export.success.title'),
-    //   message: t('epinio.growl.application.export.success.message', { name: resource.meta.name }),
-    // });
+    notify.success({
+      title:   t('epinio.growl.application.export.success.title'),
+      message: t('epinio.growl.application.export.success.message', { name: resource.meta.name }),
+    });
     exportSucceeded = true;
   } catch (e: any) {
     if (e.name === 'AbortError') {
@@ -54,11 +56,10 @@ const exportApplicationManifest = async () => {
     } else {
       errors.value.push(e.message ?? 'Error exporting application');
       disableDownload();
-      // TBD: SEND NOTIFICATION
-    //   store.dispatch('growl/error', {
-    //     title:   t('epinio.growl.application.export.error.title'),
-    //     message: t('epinio.growl.application.export.error.message'),
-    //   });
+      notify.error({
+        title:   t('epinio.growl.application.export.error.title'),
+        message: t('epinio.growl.application.export.error.message'),
+      });
     }
   } finally {
     exporting.value = false;

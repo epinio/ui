@@ -3,6 +3,9 @@ import { ref } from 'vue';
 import { useDeleteBuilderImage } from '../../../queries/useBuilderImagesMutations';
 import { BuilderImage } from '../../../models/builderimage/ui-types';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showDeleteModal = ref<boolean>(false);
 const imageToDelete = ref<BuilderImage | null>(null);
@@ -33,11 +36,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //     title:   t('epinio.growl.builderImages.delete.success.title'),
-    //     message: t('epinio.growl.builderImages.delete.success.message', { name: imageToDelete.value?.meta.name }),
-    // });
+    notify.success({
+        title:   t('epinio.growl.builderImages.delete.success.title'),
+        message: t('epinio.growl.builderImages.delete.success.message', { name: imageToDelete.value?.meta.name }),
+    });
     emit('deleted');
     closeDelete();
 };

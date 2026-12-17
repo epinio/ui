@@ -4,6 +4,9 @@ import Banner from '@components/Banner/Banner.vue';
 import { useDeleteGitConfig } from '../../../queries/useGitConfigMutations';
 import { GitConfig } from '../../../models/gitconfig/ui-types';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showDeleteModal = ref<boolean>(false);
 const gitConfigToDelete = ref<GitConfig | null>(null);
@@ -34,11 +37,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICATION
-    // store.dispatch('growl/success', {
-    //     title:   t('epinio.growl.gitConfigs.delete.success.title'),
-    //     message: t('epinio.growl.gitConfigs.delete.success.message', { name: gitConfigToDelete.value?.meta.name }),
-    // });
+    notify.success({
+        title:   t('epinio.growl.gitConfigs.delete.success.title'),
+        message: t('epinio.growl.gitConfigs.delete.success.message', { name: gitConfigToDelete.value?.meta.name }),
+    });
     emit('deleted');
     closeDelete();
 };

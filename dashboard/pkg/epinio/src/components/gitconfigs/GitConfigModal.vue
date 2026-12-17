@@ -5,6 +5,9 @@ import { useCreateGitConfig } from '../../../queries/useGitConfigMutations';
 import { GitConfigCreateRequest } from '../../../models/gitconfig/ui-types';
 import { t } from '../../i18n';
 import { useUser } from '../../../queries/useUserQueries';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 // Only admins may create global git configurations (the backend rejects a
 // non-admin global create with 403). Hide the checkbox for everyone else so the
@@ -203,11 +206,10 @@ function handleDiscard() {
 }
 
 const handleSuccess = () => {
-    // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t(`epinio.growl.gitConfigs.create.success.title`),
-//     message: t(`epinio.growl.gitConfigs.create.success.message`, { name: gitConfigId.value }),
-//   });
+  notify.success({
+    title:   t(`epinio.growl.gitConfigs.create.success.title`),
+    message: t(`epinio.growl.gitConfigs.create.success.message`, { name: gitConfigId.value }),
+  });
 };
 
 defineExpose({ openCreate });

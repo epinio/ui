@@ -635,6 +635,15 @@ epinio:
   user:
     errors:
       fetch: Error fetching user permissions, please try again.
+  notifications:
+    title: Notifications
+    open: Open notifications
+    openUnread: Open notifications (unread)
+    markAllRead: Mark all read
+    clearAll: Clear all
+    markRead: Mark as read
+    markUnread: Mark as unread
+    empty: You're all caught up
   growl:
     application:
       deploy:

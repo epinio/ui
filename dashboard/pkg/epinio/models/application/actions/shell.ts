@@ -1,5 +1,7 @@
 import { openTab } from "../../../utils/dock-state";
 import { App } from "../ui-types";
+import { t } from "../../../src/i18n";
+import { useNotificationsStore } from "../../../store/notifications";
   
 export function showAppShell(app: App) {
     try {
@@ -23,10 +25,9 @@ export function showAppShell(app: App) {
         });
     } catch (e) {
         console.log(e);
-        // TBD: SEND NOTIFICATION
-        // store.dispatch('growl/error', {
-        //     title:   t('epinio.growl.application.shell.error.title'),
-        //     message: t('epinio.growl.application.shell.error.message'),
-        // }, { root: true });
+        useNotificationsStore().error({
+            title:   t('epinio.growl.application.shell.error.title'),
+            message: t('epinio.growl.application.shell.error.message'),
+        });
     }
 }

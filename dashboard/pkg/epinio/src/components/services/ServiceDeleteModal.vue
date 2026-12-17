@@ -4,6 +4,9 @@ import { ServiceInstance } from '../../../models/service/ui-types';
 import { useDeleteServiceInstance } from '../../../queries/useServiceMutations';
 import { useUnbindServiceInstance } from '../../../queries/useServiceMutations';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 const showDeleteModal = ref<boolean>(false);
 const serviceToDelete = ref<ServiceInstance | null>(null);
@@ -31,11 +34,10 @@ async function onSubmitDelete() {
                 deleteServiceInstance({ namespace: serviceToDelete.value!.meta.namespace, serviceName: serviceToDelete.value!.meta.name });
             })
             .catch((error) => {
-                // TBD: SEND NOTIFICATION
-                // store.dispatch('growl/error', {
-                //     title: t('epinio.services.errors.unbind.error.title'),
-                //     message: error?.message || t('epinio.services.errors.unbind.error.message'),
-                // });
+                notify.error({
+                    title: t('epinio.services.errors.unbind.error.title'),
+                    message: error?.message || t('epinio.services.errors.unbind.error.message'),
+                });
             });
     } else {
         deleteServiceInstance({ namespace: serviceToDelete.value.meta.namespace, serviceName: serviceToDelete.value.meta.name });
@@ -43,11 +45,10 @@ async function onSubmitDelete() {
 }
 
 function handleSuccess() {
-    // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t('epinio.growl.serviceInstance.delete.success.title'),
-//     message: t('epinio.growl.serviceInstance.delete.success.message', { name: serviceToDelete.value?.meta.name }),
-//   });
+  notify.success({
+    title:   t('epinio.growl.serviceInstance.delete.success.title'),
+    message: t('epinio.growl.serviceInstance.delete.success.message', { name: serviceToDelete.value?.meta.name }),
+  });
   closeDelete();
 }
 

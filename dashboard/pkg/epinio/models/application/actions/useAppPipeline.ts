@@ -15,6 +15,7 @@ import { ResourceQueryOptions } from "../../../models/resource/ui-types";
 import { createEpinioClient } from "../../../api/client";
 import { applicationsApi } from "../../../api/applications";
 import { t } from "../../../src/i18n";
+import { useNotificationsStore } from "../../../store/notifications";
 
 // How many fresh app state responses may arrive without the operation
 // before it counts as never started (about 30 s at the 2 s poll). Counted
@@ -29,6 +30,7 @@ export interface PipelineStep {
 }
 
 export function useAppPipeline() {
+  const notify = useNotificationsStore();
   const steps = ref<PipelineStep[]>([]);
   const running = ref(false);
   const failed = ref(false);
@@ -316,37 +318,35 @@ export function useAppPipeline() {
         }
       }
 
-      // TBD: SEND NOTIFICATION
-      // store.dispatch('growl/success', {
-      //   title: params.mode === 'edit'
-      //     ? t('epinio.growl.application.update.success.title')
-      //     : form.buildOptions.deploy 
-      //     ? t('epinio.growl.application.deploy.success.title')
-      //     : t('epinio.growl.application.build.success.title'),
-      //   message: params.mode === 'edit'
-      //     ? t('epinio.growl.application.update.success.message', { name: form.details.name })
-      //     : form.buildOptions.deploy 
-      //     ? t('epinio.growl.application.deploy.success.message', { name: form.details.name })
-      //     : t('epinio.growl.application.build.success.message', { name: form.details.name }),
-      // });
+      notify.success({
+        title: params.mode === 'edit'
+          ? t('epinio.growl.application.update.success.title')
+          : form.buildOptions.deploy
+          ? t('epinio.growl.application.deploy.success.title')
+          : t('epinio.growl.application.build.success.title'),
+        message: params.mode === 'edit'
+          ? t('epinio.growl.application.update.success.message', { name: form.details.name })
+          : form.buildOptions.deploy
+          ? t('epinio.growl.application.deploy.success.message', { name: form.details.name })
+          : t('epinio.growl.application.build.success.message', { name: form.details.name }),
+      });
       epinioQueryClient.invalidateQueries({ queryKey: ['applications'] });
       isDone.value = true;
     } catch (err) {
       const errDetails = err instanceof Error ? err.message : String(err);
       failed.value = true;
-      // TBD: SEND NOTIFICATION
-      // store.dispatch('growl/error', {
-      //   title: params.mode === 'edit'
-      //     ? t('epinio.growl.application.update.error.title')
-      //     : form.buildOptions.deploy
-      //     ? t('epinio.growl.application.deploy.error.title')
-      //     : t('epinio.growl.application.build.error.title'),
-      //   message: params.mode === 'edit'
-      //     ? t('epinio.growl.application.update.error.message', { name: form.details.name, error: errDetails })
-      //     : form.buildOptions.deploy
-      //     ? t('epinio.growl.application.deploy.error.message', { name: form.details.name, error: errDetails })
-      //     : t('epinio.growl.application.build.error.message', { name: form.details.name, error: errDetails }),
-      // });
+      notify.error({
+        title: params.mode === 'edit'
+          ? t('epinio.growl.application.update.error.title')
+          : form.buildOptions.deploy
+          ? t('epinio.growl.application.deploy.error.title')
+          : t('epinio.growl.application.build.error.title'),
+        message: params.mode === 'edit'
+          ? t('epinio.growl.application.update.error.message', { name: form.details.name, error: errDetails })
+          : form.buildOptions.deploy
+          ? t('epinio.growl.application.deploy.error.message', { name: form.details.name, error: errDetails })
+          : t('epinio.growl.application.build.error.message', { name: form.details.name, error: errDetails }),
+      });
       throw err;
     } finally {
       running.value = false;

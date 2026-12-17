@@ -8,6 +8,31 @@ import { ListResourceRequestParams, ResourceQueryOptions } from '../../../models
 import { debounce } from 'lodash';
 import { useNamespaceStore } from '../../../store/namespaces';
 import { storeToRefs } from 'pinia';
+import NotificationCenter from './NotificationCenter.vue';
+import { useNotificationsStore, type NotificationLevel } from '../../../store/notifications';
+
+// Temporary: dev-only button for testing toasts until the create/edit/delete flows work again
+const isDev = import.meta.env.DEV;
+const notify = useNotificationsStore();
+const testLevels: NotificationLevel[] = ['success', 'error', 'warning', 'info'];
+let testCount = 0;
+
+function sendTestNotification(e: CustomEvent) {
+  const level = testLevels[testCount % testLevels.length];
+
+  testCount += 1;
+  const n = testCount;
+  const send = () => notify.notify(level, { title: `Test ${ level } ${ n }`, message: `This is test notification #${ n }.` });
+
+  // Shift+click waits 3s, so there's time to open a modal and check the toast lands above it
+  const shiftKey = (e.detail?.originalEvent as MouseEvent | undefined)?.shiftKey;
+
+  if (shiftKey) {
+    setTimeout(send, 3000);
+  } else {
+    send();
+  }
+}
 
 const router = useRouter();
 const store = useNamespaceStore();
@@ -56,6 +81,14 @@ const handleLogout = async () => {
           }"
           @dropdown-filter="(e: CustomEvent<{ filter: string }>) => { onNamespaceFilter(e.detail.filter); }"
         ></trailhand-dropdown>
+        <trailhand-button
+          v-if="isDev"
+          variant="secondary"
+          @button-click="sendTestNotification"
+        >
+          Test toast
+        </trailhand-button>
+        <NotificationCenter />
         <trailhand-button
           variant="primary"
           @button-click="handleLogout"

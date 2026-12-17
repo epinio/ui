@@ -4,6 +4,9 @@ import { validateKubernetesName } from '../../../utils/validators';
 import { BuilderImage, BuilderImageCreateRequest, BuilderImageUpdateRequest } from '../../../models/builderimage/ui-types';
 import { useUpdateBuilderImage, useCreateBuilderImage } from '../../../queries/useBuilderImagesMutations';
 import { t } from '../../i18n';
+import { useNotificationsStore } from '../../../store/notifications';
+
+const notify = useNotificationsStore();
 
 // Modal open state
 const showModal = ref(false);
@@ -176,11 +179,10 @@ async function onSubmit() {
 }
 
 const handleSuccess = (type: 'create' | 'update') => {
-    // TBD: SEND NOTIFICATION
-//   store.dispatch('growl/success', {
-//     title:   t(`epinio.growl.builderImages.${type}.success.title`),
-//     message: t(`epinio.growl.builderImages.${type}.success.message`, { name: imageName.value }),
-//   });
+  notify.success({
+    title:   t(`epinio.growl.builderImages.${type}.success.title`),
+    message: t(`epinio.growl.builderImages.${type}.success.message`, { name: imageName.value }),
+  });
 };
 
 defineExpose({ openCreate, openEdit, openView });
