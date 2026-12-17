@@ -32,7 +32,6 @@
     "not dead"
   ],
   "dependencies": {
-    "@krumio/trailhand-ui": "^1.13.1",
     "@tanstack/vue-query": "^5.101.3",
     "file-saver": "^2.0.5",
     "intl-messageformat": "^12.1.5",
