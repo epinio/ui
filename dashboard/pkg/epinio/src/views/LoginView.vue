@@ -102,6 +102,7 @@ const login = async (provider: string) => {
       <form
         class="login-form"
         @submit.prevent="!loggingIn && login(PROVIDER_TYPES.LOCAL)"
+        @keydown.enter.prevent="!loggingIn && login(PROVIDER_TYPES.LOCAL)"
       >
         <trailhand-text-input
           id="username"
@@ -127,7 +128,6 @@ const login = async (provider: string) => {
           size="large"
           :disabled="loggingIn"
           type="submit"
-          @keydown.enter.prevent="!loggingIn && login(PROVIDER_TYPES.LOCAL)"
         >
           {{ loggingIn
             ? t('epinio.login.loggingIn')
