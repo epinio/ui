@@ -299,7 +299,7 @@ defineExpose({ openCreate });
       />
     </div>
 
-    <div slot="footer">
+    <div slot="footer" class="modal-footer">
       <template v-if="showDiscardConfirm">
         <span class="discard-message">You have unsaved changes.</span>
         <trailhand-button

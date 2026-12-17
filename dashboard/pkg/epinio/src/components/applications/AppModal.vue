@@ -241,7 +241,7 @@ defineExpose({ openCreate, openEdit });
       </Tabs>
     </div>
 
-    <div slot="footer">
+    <div slot="footer" class="modal-footer">
       <template v-if="showDiscardConfirm">
         <span class="discard-message">{{t('generic.unsavedChanges') }}</span>
         <trailhand-button

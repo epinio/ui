@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SideNav, { type NavItem } from '../components/shared/SideNav.vue';
 import TopBar from '../components/shared/TopBar.vue';
+import EpinioDock from '../components/shared/EpinioDock.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -59,6 +60,7 @@ function onSelect(item: { id: string }) {
     <main class="page-content">
       <RouterView />
     </main>
+    <EpinioDock />
   </div>
 </template>
 

@@ -89,7 +89,7 @@ defineExpose({ openDelete });
           :description="deleteNamespaceErrorData?.message || t('epinio.namespace.errors.delete')"
         />  
       </div>
-      <div slot="footer" class="footer">
+      <div slot="footer" class="modal-footer">
         <template v-if="showDiscardConfirm">
             <span class="discard-message">{{ t('epinio.unsavedChanges.warning') }}</span>
             <trailhand-button
@@ -133,13 +133,6 @@ defineExpose({ openDelete });
   gap: 1rem;
   width: 560px;
   max-width: 100%;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 1rem;
 }
 
 .discard-message {

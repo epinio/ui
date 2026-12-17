@@ -65,7 +65,7 @@ const emit = defineEmits(['deleted']);
             :description="deleteAppChartErrorData?.message || t('epinio.appCharts.errors.delete')"
         />
         </div>
-        <div slot="footer">
+        <div slot="footer" class="modal-footer">
         <trailhand-button variant="secondary" class="mr-10" @button-click="closeDelete"
             >Cancel</trailhand-button
         >

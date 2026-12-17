@@ -6,7 +6,7 @@ import { useGitBaseUrl, useGitProxyUserType, useGitProxyRepos, useGitProxyBranch
 import { GitProxyGitRepo, GitProxyGitBranch, GitProxyGitCommit } from '../../../models/gitproxy/ui-types';
 import { ResourceQueryOptions } from '../../../models/resource/ui-types';
 import { GitConfig } from '../../../models/gitconfig/ui-types';
-import { AppFormSource } from 'models/application/ui-types';
+import { AppFormSource } from '../../../models/application/ui-types';
 import { useGitConfig } from '../../../queries/useGitConfigQueries';
 import { APPLICATION_SOURCE_TYPE } from '../../../types';
 import { t } from '../../i18n';

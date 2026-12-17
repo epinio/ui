@@ -27,7 +27,7 @@ const configurationsRequestParams = ref<ListResourceRequestParams>({
   page: 1,
   pageSize: 10,
   search: '',
-  app: route.params.id as string,
+  app: route.params.application as string,
 });
 const requestOptions = ref<ResourceQueryOptions>({
   enabled: true,

@@ -338,11 +338,11 @@ const allColumns = [
     field: 'meta.name',
     label: 'Name',
     width: '125px',
-    formatter: (_value: any, row: App) => row.deployment ? makeNameLinks(
+    formatter: (_value: any, row: App) => makeNameLinks(
       [row.meta.name],
       { namespace: row.meta.namespace, resource: EPINIO_TYPES.APP },
       router
-    ) : row.meta.name
+    )
   },
   {
     field: 'meta.namespace',
@@ -453,7 +453,7 @@ const columns = computed(() => {
 </script>
 
 <template>
-  <div id="modal-container-element">
+  <div class="resource-view">
     <div class="heading">
       <h1>Applications</h1>
       <div class="actions">

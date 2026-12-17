@@ -89,12 +89,12 @@ function openEditModal(catalogService: CatalogService) {
 }
 
 const showDetails = (catalogService: CatalogService) => {
-  router.push(`/services/catalog/${catalogService.meta.name}`)
+  router.push(`/catalogservices/${catalogService.meta.name}`)
 }
 </script>
 
 <template>
-  <div id="modal-container-element">
+  <div class="resource-view">
     <div class="heading">
       <h1>Catalog</h1>
       <div class="actions">

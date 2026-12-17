@@ -508,7 +508,7 @@ defineExpose({ openCreate, openEdit, openView });
       />
     </div>
 
-    <div slot="footer">
+    <div slot="footer" class="modal-footer">
       <template v-if="isView">
         <trailhand-button
           variant="secondary"

@@ -113,7 +113,7 @@ defineExpose({ openCreate });
           :description="error"
         />  
       </div>
-      <div slot="footer" class="footer">
+      <div slot="footer" class="modal-footer">
       <template v-if="showDiscardConfirm">
         <span class="discard-message">{{ t('epinio.unsavedChanges.warning') }}</span>
         <trailhand-button
@@ -157,13 +157,6 @@ defineExpose({ openCreate });
   gap: 1rem;
   width: 560px;
   max-width: 100%;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 1rem;
 }
 
 .discard-message {

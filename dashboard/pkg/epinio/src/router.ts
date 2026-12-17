@@ -66,12 +66,12 @@ const router = createRouter({
               component: ServicesView,
             },
             {
-              path: '/services/catalog',
+              path: '/catalogservices',
               name: 'catalog',
               component: ServicesCatalogView,
             },
             {
-              path: '/services/catalog/:service',
+              path: '/catalogservices/:service',
               name: 'catalog-service-details',
               component: CatalogServiceDetailView
             }

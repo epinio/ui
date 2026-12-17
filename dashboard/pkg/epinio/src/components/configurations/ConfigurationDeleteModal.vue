@@ -91,13 +91,13 @@ defineExpose({ openDelete });
       />
     </div>
 
-    <div slot="footer">
+    <div slot="footer" class="modal-footer">
       <trailhand-button
         variant="secondary"
         class="mr-10"
         @button-click="closeDelete"
       >
-        Cancel
+        {{ t('generic.delete') }}
       </trailhand-button>
       <trailhand-button
         variant="destructive"

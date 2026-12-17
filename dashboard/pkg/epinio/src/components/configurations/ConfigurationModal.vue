@@ -533,7 +533,7 @@ defineExpose({ openCreate, openView, openEdit });
             </template>
             <div
               v-if="isEditing"
-              class="config-data-actions"
+              class="buttons-wrapper"
             >
               <trailhand-button
                 variant="secondary"
@@ -566,7 +566,7 @@ defineExpose({ openCreate, openView, openEdit });
       />
     </div>
 
-    <div slot="footer">
+    <div slot="footer" class="modal-footer">
       <template v-if="isView">
         <trailhand-button
           variant="secondary"
@@ -684,7 +684,7 @@ defineExpose({ openCreate, openView, openEdit });
   padding: 0;
   font-size: 11px;
   font-weight: 500;
-  color: var(--link);
+  color: var(--th-color-primary);
   cursor: pointer;
 
   &:hover {
@@ -698,19 +698,13 @@ defineExpose({ openCreate, openView, openEdit });
   padding: 0;
   font-size: 11px;
   font-weight: 500;
-  color: var(--error);
+  color: var(--th-color-error-outline);
   cursor: pointer;
   text-align: left;
 
   &:hover {
     text-decoration: underline;
   }
-}
-
-.config-data-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
 }
 
 .hidden-file-input {

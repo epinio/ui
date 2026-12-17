@@ -333,6 +333,13 @@ function onBulkFileChange(event: Event) {
     width: 100%;
   }
 
+  .config-data-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
   .env-var-title-row {
     display: flex;
     align-items: center;

@@ -106,7 +106,7 @@ const setTableRef = (el: any) => {
 </script>
 
 <template>
-  <div id="modal-container-element">
+  <div class="resource-view">
     <div class="heading">
       <h1>Git Configs</h1>
       <div class="actions">

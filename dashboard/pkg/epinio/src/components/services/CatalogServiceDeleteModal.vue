@@ -67,7 +67,7 @@ const emit = defineEmits(['deleted']);
             :description="deleteCatalogServiceErrorData?.message || t('epinio.catalogService.errors.delete')"
         />
         </div>
-        <div slot="footer">
+        <div slot="footer" class="modal-footer">
         <trailhand-button variant="secondary" class="mr-10" @button-click="closeDelete"
             >Cancel</trailhand-button
         >

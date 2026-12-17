@@ -259,7 +259,7 @@ const columns = computed(() => {
 </script>
 
 <template>
-  <div id="modal-container-element">
+  <div class="resource-view">
     <div class="heading">
       <h1>Services</h1>
       <div class="actions">

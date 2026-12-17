@@ -1,4 +1,3 @@
-// standalone/main.ts
 import { createApp } from 'vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { createPinia } from 'pinia';
@@ -7,8 +6,7 @@ import App from './App.vue';
 import router from './router';
 import i18n from './i18n';
 import '@krumio/trailhand-ui';
-// import '@krumio/trailhand-ui/styles/colors.css';
-import '../assets/overrides.scss';
+import './assets/styles/overrides.scss';
 
 
 createApp(App)

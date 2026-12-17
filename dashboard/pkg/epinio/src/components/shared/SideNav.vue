@@ -114,7 +114,6 @@ function hasActiveChild(group: NavItem) {
 </template>
 
 <style scoped>
-/* Colors come from the global --th-* tokens, so light/dark follows [data-theme] */
 .sidenav {
   --sn-width: 15rem;
 
@@ -123,7 +122,6 @@ function hasActiveChild(group: NavItem) {
   height: 100%;
   padding: 0.75rem 0.5rem;
   overflow-y: auto;
-  background: var(--th-color-background-muted);
   color: var(--th-color-text-primary);
   font: inherit;
 }
@@ -201,6 +199,7 @@ ul {
 /* A collapsed group still shows that it contains the current page */
 .has-active-child {
   font-weight: 600;
+  color: var(--th-color-text-primary);
 }
 
 .has-active-child .sn-icon {

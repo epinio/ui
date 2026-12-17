@@ -33,6 +33,7 @@ function sendTestNotification(e: CustomEvent) {
     send();
   }
 }
+import logo from "../../assets/images/logo-epinio.svg";
 
 const router = useRouter();
 const store = useNamespaceStore();
@@ -66,7 +67,10 @@ const handleLogout = async () => {
 
 <template>
     <header class="topbar">
-      <span class="topbar-title">Epinio</span>
+      <div class="epinio">
+        <img :src="logo" alt="Epinio Logo" width="30" />
+        <span class="topbar-title">EPINIO</span>
+      </div>
       <div class="topbar-actions">
         <trailhand-dropdown
           style="width: 100%"
@@ -81,13 +85,6 @@ const handleLogout = async () => {
           }"
           @dropdown-filter="(e: CustomEvent<{ filter: string }>) => { onNamespaceFilter(e.detail.filter); }"
         ></trailhand-dropdown>
-        <trailhand-button
-          v-if="isDev"
-          variant="secondary"
-          @button-click="sendTestNotification"
-        >
-          Test toast
-        </trailhand-button>
         <NotificationCenter />
         <trailhand-button
           variant="primary"
@@ -107,18 +104,26 @@ const handleLogout = async () => {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 1rem;
+  padding: 0.5rem 1rem;
   background: var(--th-color-background);
   border-bottom: 1px solid var(--th-color-border);
-}
 
-.topbar-title {
-  font-weight: 600;
-}
+  .epinio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+    .topbar-title {
+      font-weight: 600;
+      font-size: large;
+      color: var(--th-color-primary)
+    }
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
 }
 </style>
