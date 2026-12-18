@@ -1,4 +1,4 @@
-import { toApp, appToBuiltImageDeployRequest } from './mappers';
+import { toApp, appToAppDeployRequest } from './mappers';
 import { ApiApp } from './api-types';
 import { App } from './ui-types';
 
@@ -38,7 +38,7 @@ describe('toApp', () => {
     }));
 
     expect(app.builtImageUrl).toBe(image);
-    expect(app.buildStatus).toBe('build');
+    expect(app.buildstatus).toBe('build');
     expect(app.status).toBe('built');
   });
 });
@@ -52,7 +52,7 @@ describe('appToBuiltImageDeployRequest', () => {
   });
 
   it('deploys the built image without rebuilding', () => {
-    const request = appToBuiltImageDeployRequest(built());
+    const request = appToAppDeployRequest(built());
 
     expect(request.image).toBe(image);
     expect(request.stage).toStrictEqual({ id: 'stage1' });
@@ -63,7 +63,7 @@ describe('appToBuiltImageDeployRequest', () => {
   });
 
   it('keeps the git origin of the build', () => {
-    const request = appToBuiltImageDeployRequest(built());
+    const request = appToAppDeployRequest(built());
 
     expect(request.origin.git?.repository)
       .toBe('https://github.com/epinio/example-go');
@@ -73,7 +73,7 @@ describe('appToBuiltImageDeployRequest', () => {
   it('refuses an app that has no built image', () => {
     const app = built({ builtImageUrl: undefined });
 
-    expect(() => appToBuiltImageDeployRequest(app))
+    expect(() => appToAppDeployRequest(app))
       .toThrow('No built image to deploy');
   });
 });
