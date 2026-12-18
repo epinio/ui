@@ -12,6 +12,27 @@ entries:
       catalog.cattle.io/ui-component: plugins
       catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
     apiVersion: v2
+    appVersion: 1.14.5-rc1
+    created: "2026-12-18T16:56:19.537816008Z"
+    description: A Rancher Extension of The Application Development Engine for Kubernetes
+    digest: 5354e6c3cd7dc5dabf11394d03c1a5dc2bd50b7c477a28cf0f76fc33338d4115
+    icon: https://raw.githubusercontent.com/epinio/ui/7e810f1c25cf44fa5a262329bb45274c2aebc0eb/dashboard/pkg/epinio/assets/logo-epinio.svg
+    name: epinio
+    type: application
+    urls:
+    - assets/epinio/epinio-1.14.5-rc1.tgz
+    version: 1.14.5-rc1
+  - annotations:
+      catalog.cattle.io/certified: rancher
+      catalog.cattle.io/display-name: Epinio
+      catalog.cattle.io/namespace: cattle-ui-plugin-system
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/permits-os: linux, windows
+      catalog.cattle.io/rancher-version: '>= 2.10.0'
+      catalog.cattle.io/scope: management
+      catalog.cattle.io/ui-component: plugins
+      catalog.cattle.io/ui-extensions-version: '>= 3.0.0 < 4.0.0'
+    apiVersion: v2
     appVersion: 1.14.4
     created: "2026-12-01T21:19:58.990977796Z"
     description: A Rancher Extension of The Application Development Engine for Kubernetes
@@ -1386,4 +1407,4 @@ entries:
     urls:
     - assets/epinio/epinio-1.9.0-0.tgz
     version: 1.9.0-0
-generated: "2026-12-01T21:19:58.990626446Z"
+generated: "2026-12-18T16:56:19.537385883Z"
