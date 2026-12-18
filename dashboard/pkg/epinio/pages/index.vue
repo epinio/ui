@@ -13,8 +13,26 @@ import epinioAuth, { EpinioAuthTypes } from '../utils/auth';
 import { makeEmptyCell, makeStateTag } from '../utils/table-formatters';
 import LoginDialog from '../dialog/LoginDialog.vue';
 
+// Extension package version is the UI-configured Epinio chart version.
+const uiConfigVersion: string = require('../package.json').version; // eslint-disable-line @typescript-eslint/no-require-imports
+
 const store = useStore();
 const t = store.getters['i18n/t'];
+
+function normalizeVersion(version?: string | null): string {
+  return (version || '').trim().replace(/^v/i, '');
+}
+
+function needsUpdate(row: EpinioCluster): boolean {
+  if (row.state !== 'available') {
+    return false;
+  }
+
+  const installed = normalizeVersion(row.version);
+  const configured = normalizeVersion(uiConfigVersion);
+
+  return !!installed && !!configured && installed !== configured;
+}
 
 const clusters = ref<EpinioCluster[]>([]);
 const currentCluster = ref<EpinioCluster | null>(null);
@@ -84,11 +102,12 @@ const rediscover = async (buttonCb: (success: boolean) => void)  => {
   buttonCb(true);
 }
 
-const openInstall = (c: EpinioCluster) => {
+const openInstall = (c: EpinioCluster, mode: 'install' | 'update' = 'install') => {
   store.dispatch('cluster/promptModal', {
     component:      'InstallDialog',
     componentProps: {
       cluster:   c,
+      mode,
       onSuccess: () => {
         store.dispatch(
           `${ EPINIO_MGMT_STORE }/findAll`,
@@ -241,7 +260,17 @@ const columns = [
 
         button.textContent = 'Install Epinio';
         button.size = 'small';
-        button.addEventListener('button-click', () => openInstall(row));
+        button.addEventListener('button-click', () => openInstall(row, 'install'));
+
+        return button;
+      }
+
+      if (needsUpdate(row)) {
+        const button = document.createElement('trailhand-button');
+
+        button.textContent = 'Update Epinio';
+        button.size = 'small';
+        button.addEventListener('button-click', () => openInstall(row, 'update'));
 
         return button;
       }

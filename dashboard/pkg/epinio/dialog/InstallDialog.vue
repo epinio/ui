@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useStore } from 'vuex';
 
 import { LabeledInput } from '@components/Form/LabeledInput';
 import { Banner } from '@components/Banner';
 import EpinioCluster from '../models/epiniomgmt/epinio.io.management.cluster';
 import { extractErrorMessage } from '../utils/errors';
+
+const uiConfigVersion: string = require('../package.json').version; // eslint-disable-line @typescript-eslint/no-require-imports
 
 const store = useStore();
 
@@ -15,8 +17,11 @@ const emit = defineEmits<{
 
 const props = defineProps<{
   cluster: EpinioCluster,
+  mode?: 'install' | 'update',
   onSuccess?: () => void,
 }>();
+
+const isUpdate = computed(() => props.mode === 'update');
 
 // constants
 const OPERATOR_NAMESPACE  = 'epinio-system';
@@ -59,6 +64,26 @@ let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let pollCount = 0;
 const POLL_MAX = 90; // 90 × 4 s = 6 min max wait for operator
 
+onMounted(() => {
+  if (!isUpdate.value) {
+    return;
+  }
+
+  // Prefill from the running instance + UI-configured chart version.
+  version.value = uiConfigVersion;
+  targetNamespace.value = targetNamespace.value || 'epinio';
+
+  try {
+    const host = props.cluster.api ? new URL(props.cluster.api).hostname : '';
+
+    if (host.startsWith('epinio.')) {
+      domain.value = host.slice('epinio.'.length);
+    }
+  } catch {
+    // leave domain empty for the user to fill
+  }
+});
+
 onUnmounted(() => stopPolling());
 
 function stopPolling() {
@@ -66,6 +91,22 @@ function stopPolling() {
     clearTimeout(pollTimer);
     pollTimer = null;
   }
+}
+
+function buildSpec() {
+  return {
+    domain:          domain.value.trim(),
+    targetNamespace: targetNamespace.value.trim(),
+    version:         version.value.trim(),
+    ...(useExistingIngress.value && nginxReleaseName.value.trim() && {
+      nginxReleaseName: nginxReleaseName.value.trim(),
+      ...(nginxReleaseNamespace.value.trim() && { nginxReleaseNamespace: nginxReleaseNamespace.value.trim() }),
+    }),
+    ...(useExistingCertManager.value && certManagerReleaseName.value.trim() && {
+      certManagerReleaseName: certManagerReleaseName.value.trim(),
+      ...(certManagerReleaseNamespace.value.trim() && { certManagerReleaseNamespace: certManagerReleaseNamespace.value.trim() }),
+    }),
+  };
 }
 
 // helpers
@@ -444,23 +485,34 @@ async function ensureOperatorNamespace(): Promise<void> {
   }
 }
 
-// duplicate check
-async function hasActiveInstall(ns: string): Promise<boolean> {
+async function listInstalls(): Promise<any[]> {
   try {
-    const list  = await k8sRequest({ url: crUrl() });
-    const items: any[] = list?.items ?? [];
+    const list = await k8sRequest({ url: crUrl() });
 
-    return items.some((item: any) => {
-      if (item.spec?.targetNamespace !== ns) return false;
-      const conds: any[] = item.status?.conditions ?? [];
-      const available   = conds.find((c: any) => c.type === 'Available');
-      const progressing = conds.find((c: any) => c.type === 'Progressing');
-
-      return available?.status === 'True' || progressing?.status === 'True';
-    });
+    return list?.items ?? [];
   } catch {
-    return false;
+    return [];
   }
+}
+
+// duplicate check (install only)
+async function hasActiveInstall(ns: string): Promise<boolean> {
+  const items = await listInstalls();
+
+  return items.some((item: any) => {
+    if (item.spec?.targetNamespace !== ns) return false;
+    const conds: any[] = item.status?.conditions ?? [];
+    const available   = conds.find((c: any) => c.type === 'Available');
+    const progressing = conds.find((c: any) => c.type === 'Progressing');
+
+    return available?.status === 'True' || progressing?.status === 'True';
+  });
+}
+
+async function findInstallForNamespace(ns: string): Promise<any | null> {
+  const items = await listInstalls();
+
+  return items.find((item: any) => item.spec?.targetNamespace === ns) ?? null;
 }
 
 // submit
@@ -482,13 +534,41 @@ async function install() {
     bootstrapStep.value = 'Verifying CRD availability…';
     await waitForCRDReady();
 
-    // Step C - duplicate guard
-    const duplicate = await hasActiveInstall(targetNamespace.value.trim());
+    const ns = targetNamespace.value.trim();
+    const spec = buildSpec();
 
-    if (duplicate) {
-      errors.value = [`An install for namespace "${ targetNamespace.value.trim() }" is already in progress or completed on this cluster.`];
-      phase.value  = 'form';
-      return;
+    if (isUpdate.value) {
+      // Patch existing InstallEpinio so generation advances and the operator
+      // runs helm upgrade --install with the new version.
+      const existing = await findInstallForNamespace(ns);
+
+      if (existing?.metadata?.name) {
+        await k8sRequest({
+          url:     crUrl(existing.metadata.name),
+          method:  'patch',
+          headers: { 'content-type': 'application/merge-patch+json' },
+          data:    { spec },
+        });
+
+        crName.value        = existing.metadata.name;
+        statusMessage.value = 'Update request accepted — waiting for operator…';
+        phase.value         = 'polling';
+        pollCount           = 0;
+        schedulePoll();
+
+        return;
+      }
+      // No prior InstallEpinio CR (e.g. helm-only install) → create one below.
+    } else {
+      // Step C - duplicate guard (install only)
+      const duplicate = await hasActiveInstall(ns);
+
+      if (duplicate) {
+        errors.value = [`An install for namespace "${ ns }" is already in progress or completed on this cluster.`];
+        phase.value  = 'form';
+
+        return;
+      }
     }
 
     // Step D — create InstallEpinio CR
@@ -500,24 +580,14 @@ async function install() {
         apiVersion: `${ CR_GROUP }/${ CR_VERSION }`,
         kind:       'InstallEpinio',
         metadata:   { generateName: 'install-epinio-', namespace: OPERATOR_NAMESPACE },
-        spec:       {
-          domain:          domain.value.trim(),
-          targetNamespace: targetNamespace.value.trim(),
-          version:         version.value.trim(),
-          ...(useExistingIngress.value && nginxReleaseName.value.trim() && {
-            nginxReleaseName:       nginxReleaseName.value.trim(),
-            ...(nginxReleaseNamespace.value.trim() && { nginxReleaseNamespace: nginxReleaseNamespace.value.trim() }),
-          }),
-          ...(useExistingCertManager.value && certManagerReleaseName.value.trim() && {
-            certManagerReleaseName:       certManagerReleaseName.value.trim(),
-            ...(certManagerReleaseNamespace.value.trim() && { certManagerReleaseNamespace: certManagerReleaseNamespace.value.trim() }),
-          }),
-        },
+        spec,
       },
     });
 
     crName.value        = res?.metadata?.name ?? '';
-    statusMessage.value = 'Install request accepted — waiting for operator…';
+    statusMessage.value = isUpdate.value
+      ? 'Update request accepted — waiting for operator…'
+      : 'Install request accepted — waiting for operator…';
     phase.value         = 'polling';
     pollCount           = 0;
     schedulePoll();
@@ -582,7 +652,7 @@ function close() {
 <template>
   <div class="install-dialog">
     <h4 class="install-dialog__title">
-      Install Epinio on <strong>{{ cluster.name }}</strong>
+      {{ isUpdate ? 'Update' : 'Install' }} Epinio on <strong>{{ cluster.name }}</strong>
     </h4>
     <template v-if="phase === 'form'">
       <div
@@ -703,7 +773,7 @@ function close() {
             :class="{ disabled: busy }"
             :disabled="busy"
           >
-            {{ busy ? 'Working…' : 'Install' }}
+            {{ busy ? 'Working…' : (isUpdate ? 'Update' : 'Install') }}
           </button>
         </div>
       </form>
