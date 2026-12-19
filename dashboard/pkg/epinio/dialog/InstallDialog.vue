@@ -26,11 +26,15 @@ const OPERATOR_SA         = 'controller-manager';
 const CR_GROUP            = 'epinio.apps.epinio.io';
 const CR_VERSION          = 'v1alpha1';
 const CR_PLURAL           = 'installepinios';
+const DEFAULT_USERNAME    = 'admin';
+const DEFAULT_PASSWORD    = 'password';
 
 // form state
 const domain                     = ref('');
 const targetNamespace            = ref('epinio');
 const version                    = ref('');
+const username                   = ref('');
+const password                   = ref('');
 const useExistingIngress         = ref(false);
 const nginxReleaseName           = ref('');
 const nginxReleaseNamespace      = ref('');
@@ -212,6 +216,8 @@ async function bootstrapOperator(): Promise<void> {
                     imageRegistry:            { type: 'string' },
                     imageRegistryUsername:    { type: 'string' },
                     imageRegistryPassword:    { type: 'string' },
+                    username:                 { type: 'string' },
+                    password:                 { type: 'string' },
                   },
                 },
                 status: {
@@ -504,6 +510,8 @@ async function install() {
           domain:          domain.value.trim(),
           targetNamespace: targetNamespace.value.trim(),
           version:         version.value.trim(),
+          ...(username.value.trim() && { username: username.value.trim() }),
+          ...(password.value.trim() && { password: password.value.trim() }),
           ...(useExistingIngress.value && nginxReleaseName.value.trim() && {
             nginxReleaseName:       nginxReleaseName.value.trim(),
             ...(nginxReleaseNamespace.value.trim() && { nginxReleaseNamespace: nginxReleaseNamespace.value.trim() }),
@@ -628,6 +636,28 @@ function close() {
             :disabled="busy"
           />
         </div>
+        <div class="mb-10">
+          <LabeledInput
+            v-model:value="username"
+            label="Username"
+            :placeholder="DEFAULT_USERNAME"
+            :disabled="busy"
+          />
+        </div>
+        <div class="mb-10">
+          <LabeledInput
+            v-model:value="password"
+            label="Password"
+            :placeholder="DEFAULT_PASSWORD"
+            type="password"
+            :disabled="busy"
+          />
+        </div>
+        <Banner
+          class="mb-20"
+          color="info"
+          :label="`Optional. Leave blank to use the defaults: ${ DEFAULT_USERNAME } / ${ DEFAULT_PASSWORD }`"
+        />
 
         <div class="mb-10">
           <label class="install-dialog__checkbox-label">
