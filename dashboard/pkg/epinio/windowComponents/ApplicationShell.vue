@@ -20,6 +20,8 @@ import { useApplicationSocketMixin } from './ApplicationSocketMixin';
 import { App } from '../models/application/ui-types';
 import { t } from '../src/i18n';
 import vCleanHtml from '../directives/clean-html';
+// Shell loaded this globally. Without it xterm's hidden helper textarea shows as a visible box.
+import 'xterm/css/xterm.css';
 
 const props = defineProps({
   application: {
