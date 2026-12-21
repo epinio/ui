@@ -368,7 +368,7 @@ const clear = () => {
 
 const download = () => {
   const date = new Date().toISOString().split('.')[0];
-  const fileName = `${ props.application.nameDisplay }-${ date }`;
+  const fileName = `${ props.application.meta.name }-${ date }`;
 
   downloadFile(fileName, lines.value.map((l) => `${ l.rawMsg }`).join('\n'));
 };
