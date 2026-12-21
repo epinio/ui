@@ -1,6 +1,6 @@
 {
   "name": "epinio",
-  "version": "v1.14.5-rc1",
+  "version": "v1.14.5",
   "engines": {
     "node": ">=20"
   },
