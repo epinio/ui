@@ -19,5 +19,9 @@ const isApplication = route.params.resource === 'applications';
   :deep(.title-bar) {
     display: none;
   }
+
+  :deep(.banner__content) {
+    display: none;
+  }
 }
 </style>
