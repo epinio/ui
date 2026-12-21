@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useStore } from 'vuex';
 import {
   ref,
   onMounted,
@@ -21,9 +20,8 @@ import { addParams, downloadFile, escapeHtml, escapeRegex } from '../utils/brows
 import { logPrefs, setLogWrap } from '../utils/log-prefs';
 import { App } from '../models/application/ui-types';
 import { useApplicationSocketMixin } from './ApplicationSocketMixin';
-
-const store = useStore();
-const t = store.getters['i18n/t'];
+import { t } from '../src/i18n';
+import vCleanHtml from '../directives/clean-html';
 
 interface ContainerInfo {
   name: string;
@@ -370,7 +368,7 @@ const clear = () => {
 
 const download = () => {
   const date = new Date().toISOString().split('.')[0];
-  const fileName = `${ props.application.nameDisplay }-${ date }`;
+  const fileName = `${ props.application.meta.name }-${ date }`;
 
   downloadFile(fileName, lines.value.map((l) => `${ l.rawMsg }`).join('\n'));
 };
@@ -536,7 +534,6 @@ const clearContainerFilters = () => {
             placement="top"
             escape-boundary
             stay-open
-            class="ml-5"
           >
             <trailhand-button
               slot="trigger"
@@ -560,10 +557,10 @@ const clearContainerFilters = () => {
                 />
               </div>
 
-              <div v-if="loadingContainers" class="text-center p-10">
+              <div v-if="loadingContainers" class="container-list-empty">
                 Loading containers...
               </div>
-              <div v-else-if="filteredContainers.length === 0" class="text-center p-10">
+              <div v-else-if="filteredContainers.length === 0" class="container-list-empty">
                 No containers found
               </div>
               <div v-else class="container-list">
@@ -638,7 +635,7 @@ const clearContainerFilters = () => {
                     ? 'Selected containers will be included in logs'
                     : 'Selected containers will be excluded from logs' }}
                 </p>
-                <div class="mt-10">
+                <div class="filter-actions">
                   <trailhand-button
                     type="submit"
                     size="small"
@@ -649,7 +646,6 @@ const clearContainerFilters = () => {
                   <trailhand-button
                     type="button"
                     size="small"
-                    class="ml-5"
                     :disabled="activeFilterCount === 0 && !tail && !since && !sinceTime"
                     @click="clearContainerFilters(); clearFilters(); closeContainerFilterPopover();"
                   >
@@ -661,7 +657,6 @@ const clearContainerFilters = () => {
           </trailhand-popover>
 
           <trailhand-button
-            class="ml-5"
             size="small"
             :disabled="isFollowing"
             @click="follow"
@@ -669,14 +664,12 @@ const clearContainerFilters = () => {
             {{t('wm.containerLogs.follow')}}
           </trailhand-button>
            <trailhand-button
-            class="ml-5"
             size="small"
             @click="clear"
           >
             {{t('wm.containerLogs.clear')}}
           </trailhand-button>
           <trailhand-button
-            class="ml-5"
             size="small"
             @click="download"
           >
@@ -686,17 +679,17 @@ const clearContainerFilters = () => {
         <div style="flex: 1;" />
         <div class="title-inner-right">
           <div
-            class="status log-action text-center p-10"
+            class="status log-action"
             style="min-width: 80px;"
           >
             <span :class="{'text-success': isOpen, 'text-error': !isOpen}">
               {{t(isOpen ? 'wm.connection.connected' : 'wm.connection.disconnected')}}
             </span>
           </div>
-          <div class="log-action ml-5">
+          <div class="log-action">
             <trailhand-popover placement="top">
               <trailhand-button slot="trigger" size="small">
-                <i class="icon icon-gear" />
+                <trailhand-icon name="gear" />
               </trailhand-button>
               <div class="filter-popup">
                 <trailhand-checkbox
@@ -707,7 +700,7 @@ const clearContainerFilters = () => {
               </div>
             </trailhand-popover>
           </div>
-          <div class="log-action ml-5">
+          <div class="log-action">
             <trailhand-text-input
               :value="search"
               size="small"
@@ -777,7 +770,7 @@ const clearContainerFilters = () => {
     flex-shrink: 0;
     order: 2;
     padding: 10px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--th-color-border);
   }
 
   .dock-tab-body {
@@ -789,14 +782,24 @@ const clearContainerFilters = () => {
   .title-inner {
     display: flex;
     flex-direction: row;
-  }
-  .title-inner {
-    display: flex;
-    flex-direction: row;
     &-left, &-right {
       display: flex;
       flex-direction: row;
+      align-items: center;
+      gap: 8px;
     }
+  }
+
+  .text-success {
+    color: var(--th-color-success-outline);
+  }
+
+  .text-error {
+    color: var(--th-color-error-outline);
+  }
+
+  .text-muted {
+    color: var(--th-color-text-muted);
   }
 
   .logs-container {
@@ -804,9 +807,9 @@ const clearContainerFilters = () => {
     height: 100%;
     overflow: auto;
     padding: 5px 5px 16px;
-    background-color: var(--logs-bg);
+    background-color: var(--th-color-background);
     font-family: Menlo,Consolas,monospace;
-    color: var(--logs-text);
+    color: var(--th-color-text-primary);
 
     .closed {
       opacity: 0.25;
@@ -829,8 +832,8 @@ const clearContainerFilters = () => {
       white-space: nowrap;
 
       .highlight {
-        color: var(--logs-highlight);
-        background-color: var(--logs-highlight-bg);
+        color: var(--th-color-text-primary);
+        background-color: var(--th-color-warning-fill);
       }
     }
 
@@ -862,9 +865,11 @@ const clearContainerFilters = () => {
 
   .status {
     align-items: center;
+    justify-content: center;
     display: flex;
     min-width: 80px;
     height: 30px;
+    padding: 0 10px;
   }
 
   .filter-popup {
@@ -890,10 +895,10 @@ const clearContainerFilters = () => {
       .form-control {
         width: 100%;
         padding: 5px 10px;
-        border: 1px solid var(--border);
+        border: 1px solid var(--th-color-border);
         border-radius: 3px;
-        background-color: var(--input-bg);
-        color: var(--input-text);
+        background-color: var(--th-color-background);
+        color: var(--th-color-text-primary);
 
         &:disabled {
           opacity: 0.5;
@@ -907,10 +912,6 @@ const clearContainerFilters = () => {
         font-size: 11px;
         opacity: 0.7;
       }
-    }
-
-    .mt-10 {
-      margin-top: 10px;
     }
   }
 
@@ -930,8 +931,18 @@ const clearContainerFilters = () => {
     display: flex;
     flex-direction: column;
     padding: 10px;
-    color: var(--body-text);
+    color: var(--th-color-text-primary);
 
+    .container-list-empty {
+      padding: 10px;
+      text-align: center;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
 
     .filter-search {
       margin-bottom: 10px;
@@ -956,16 +967,16 @@ const clearContainerFilters = () => {
         cursor: pointer;
         border-radius: 4px;
         transition: background-color 0.2s;
-        color: var(--body-text);
+        color: var(--th-color-text-primary);
 
         &:hover {
-          background-color: var(--hover-bg);
+          background-color: var(--th-color-background-hover);
         }
 
         &.is-selected,
         &.active-nav {
-          background-color: var(--body-bg);
-          color: var(--body-text);
+          background-color: var(--th-color-background);
+          color: var(--th-color-text-primary);
         }
 
         &.is-sidecar {
@@ -974,7 +985,7 @@ const clearContainerFilters = () => {
 
         :deep(label),
         :deep(.checkbox-label) {
-          color: var(--body-text);
+          color: var(--th-color-text-primary);
         }
 
         .badge {
@@ -997,10 +1008,10 @@ const clearContainerFilters = () => {
       .form-control {
         width: 100%;
         padding: 5px 10px;
-        border: 1px solid var(--border);
+        border: 1px solid var(--th-color-border);
         border-radius: 3px;
-        background-color: var(--input-bg);
-        color: var(--input-text);
+        background-color: var(--th-color-background);
+        color: var(--th-color-text-primary);
 
         &:disabled {
           opacity: 0.5;
@@ -1020,11 +1031,11 @@ const clearContainerFilters = () => {
       display: flex;
       flex-direction: column;
       padding-top: 10px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--th-color-border);
 
       .filter-instruction {
         font-size: 12px;
-        color: var(--body-text);
+        color: var(--th-color-text-primary);
         line-height: 1.4;
       }
     }

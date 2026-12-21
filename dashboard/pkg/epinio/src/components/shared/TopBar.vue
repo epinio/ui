@@ -9,6 +9,7 @@ import { debounce } from 'lodash';
 import { useNamespaceStore } from '../../../store/namespaces';
 import { storeToRefs } from 'pinia';
 import NotificationCenter from './NotificationCenter.vue';
+import ThemeToggle from './ThemeToggle.vue';
 import { useNotificationsStore, type NotificationLevel } from '../../../store/notifications';
 
 // Temporary: dev-only button for testing toasts until the create/edit/delete flows work again
@@ -85,6 +86,7 @@ const handleLogout = async () => {
           }"
           @dropdown-filter="(e: CustomEvent<{ filter: string }>) => { onNamespaceFilter(e.detail.filter); }"
         ></trailhand-dropdown>
+        <ThemeToggle />
         <NotificationCenter />
         <trailhand-button
           variant="primary"

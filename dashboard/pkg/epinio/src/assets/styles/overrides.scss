@@ -16,6 +16,41 @@ body {
 
 }
 
+// xterm colors for the app shell dock tab, read by ApplicationShell.vue.
+// These follow the trailhand tokens, so they switch with data-theme.
+:root {
+  --terminal-bg: var(--th-color-background);
+  --terminal-text: var(--th-color-text-primary);
+  --terminal-cursor: var(--th-color-text-primary);
+  --terminal-selection: var(--th-color-primary-fill);
+}
+
+// trailhand-table backgrounds fall back to fixed palette colors (--th-color-white,
+// --th-color-grey-100/200) that don't change with data-theme. The table checks
+// these vars first, so pointing them at theme tokens makes it follow dark mode.
+// --sortable-table-hover-bg is what the per-view hover overrides reference.
+// trailhand-action-menu has the same fallbacks, and outside a table (catalog
+// cards) it has no table to inherit these from.
+trailhand-table,
+trailhand-action-menu {
+  --body-bg: var(--th-color-background);
+  --input-bg: var(--th-color-background);
+  --sortable-table-header-bg: var(--th-color-background-muted);
+  --sortable-table-hover-bg: var(--th-color-background-hover);
+}
+
+// The action menu's item hover reads the table's row hover var.
+trailhand-action-menu {
+  --sortable-table-row-hover-bg: var(--sortable-table-hover-bg);
+}
+
+// Dark background-hover (grey-600) is too big a jump from the row color, but
+// background-muted alone would match the header. Sit between the two.
+[data-theme='dark'] trailhand-table,
+[data-theme='dark'] trailhand-action-menu {
+  --sortable-table-hover-bg: color-mix(in srgb, var(--th-color-background-muted) 75%, var(--th-color-background-hover));
+}
+
 // Shared View Styles
 .resource-view {
   .heading {
@@ -108,9 +143,7 @@ trailhand-modal {
 // implemented. Setting the same public vars from here (ordinary light-DOM
 // CSS, not shadow-piercing) works in every browser since custom properties
 // inherit into shadow DOM regardless of :host-context support.
-body.theme-dark trailhand-dock,
-body[data-theme='dark'] trailhand-dock,
-[data-theme='dark'] body.epinio-active trailhand-dock {
+[data-theme='dark'] trailhand-dock {
   --th-dock-tabs-bg: linear-gradient(180deg, #4a4b52, #27292e);
   --th-dock-tab-active-bg: #1b1c21;
   --th-dock-body-bg: #141419;

@@ -20,7 +20,7 @@ export function authApi(epinioClient: ReturnType<typeof createEpinioClient>) {
             return await epinioClient.post(`${authBasePath}/auth/logout`);
         },
         getAuthToken: async (): Promise<AuthToken> => {
-            return await epinioClient.post(`${authBasePath}/authtoken`);
+            return await epinioClient.get(`${authBasePath}/authtoken`);
         }
     };
 }

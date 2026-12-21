@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useStore } from 'vuex';
 import {
   ref,
   computed,
@@ -19,9 +18,10 @@ import Socket, {
 import { allHash, addParams, base64Decode, base64Encode } from '../utils/browser';
 import { useApplicationSocketMixin } from './ApplicationSocketMixin';
 import { App } from '../models/application/ui-types';
-
-const store = useStore();
-const t = store.getters['i18n/t'];
+import { t } from '../src/i18n';
+import vCleanHtml from '../directives/clean-html';
+// Shell loaded this globally. Without it xterm's hidden helper textarea shows as a visible box.
+import 'xterm/css/xterm.css';
 
 const props = defineProps({
   application: {
@@ -157,7 +157,7 @@ const setupTerminal = async () => {
       terminal.value.options.theme = getTerminalTheme();
     }
   });
-  themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 };
 
 const write = (msg) => {
@@ -300,7 +300,7 @@ const cleanup = () => {
         position="top"
         @dropdown-change="(e: CustomEvent) => instance = e.detail.value"
       />
-      <div class="pull-left ml-5">
+      <div>
         <trailhand-button
           size="small"
           @click="clear"
@@ -308,7 +308,7 @@ const cleanup = () => {
           {{t('wm.containerShell.clear')}}
         </trailhand-button>
       </div>
-      <div class="status pull-left">
+      <div class="status">
         <span v-if="isOpen" class="text-success">
           {{t('wm.connection.connected')}}
         </span>
@@ -352,8 +352,9 @@ const cleanup = () => {
   order: 2;
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 10px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--th-color-border);
 }
 
 .dock-tab-body {
@@ -362,8 +363,17 @@ const cleanup = () => {
   overflow: hidden;
 }
 
+.text-success {
+  color: var(--th-color-success-outline);
+}
+
 .text-warning {
+  color: var(--th-color-warning-outline);
   animation: flasher 2.5s linear infinite;
+}
+
+.text-error {
+  color: var(--th-color-error-outline);
 }
 
 @keyframes flasher {
@@ -378,11 +388,11 @@ const cleanup = () => {
 }
 
 .shell-body {
-  padding: calc(2 * var(--outline-width));
+  padding: 4px;
   height: 100%;
 
   & > .terminal.focus {
-    outline: var(--outline-width) solid var(--outline);
+    outline: 2px solid var(--th-color-primary);
   }
 }
 
