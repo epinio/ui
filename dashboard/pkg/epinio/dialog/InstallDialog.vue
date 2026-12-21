@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useStore } from 'vuex';
 
 import { LabeledInput } from '@components/Form/LabeledInput';
 import { Banner } from '@components/Banner';
 import EpinioCluster from '../models/epiniomgmt/epinio.io.management.cluster';
 import { extractErrorMessage } from '../utils/errors';
+import { ensureRancherOIDCClient, isRancherOIDCEnabled } from '../utils/rancher-oidc';
 
 const store = useStore();
 
@@ -37,6 +38,10 @@ const nginxReleaseNamespace      = ref('');
 const useExistingCertManager     = ref(false);
 const certManagerReleaseName     = ref('');
 const certManagerReleaseNamespace = ref('');
+const enableRancherOIDC          = ref(false);
+const rancherOIDCReady           = ref(false);
+const rancherOIDCChecked         = ref(false);
+const rancherOIDCMessage         = ref('');
 
 // page state
 type Phase = 'form' | 'bootstrapping' | 'polling' | 'done' | 'failed';
@@ -58,6 +63,10 @@ const statusMessage = ref('');
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let pollCount = 0;
 const POLL_MAX = 90; // 90 × 4 s = 6 min max wait for operator
+
+onMounted(() => {
+  checkRancherOIDC();
+});
 
 onUnmounted(() => stopPolling());
 
@@ -208,6 +217,10 @@ async function bootstrapOperator(): Promise<void> {
                     nginxReleaseNamespace:        { type: 'string' },
                     certManagerReleaseName:      { type: 'string' },
                     certManagerReleaseNamespace: { type: 'string' },
+                    enableRancherOIDC:        { type: 'boolean' },
+                    rancherURL:               { type: 'string' },
+                    oidcClientID:             { type: 'string' },
+                    oidcCredentialsSecret:    { type: 'string' },
                     imagePullSecret:          { type: 'string' },
                     imageRegistry:            { type: 'string' },
                     imageRegistryUsername:    { type: 'string' },
@@ -444,6 +457,62 @@ async function ensureOperatorNamespace(): Promise<void> {
   }
 }
 
+async function checkRancherOIDC() {
+  rancherOIDCChecked.value = false;
+  rancherOIDCReady.value = false;
+  enableRancherOIDC.value = false;
+  try {
+    const enabled = await isRancherOIDCEnabled(store);
+
+    rancherOIDCReady.value = enabled;
+    rancherOIDCMessage.value = enabled
+      ? ''
+      : 'Rancher OIDC is not enabled. Open Global Settings → Feature Flags, activate oidc-provider, wait for Rancher to restart, then open this dialog again.';
+  } catch (err: any) {
+    rancherOIDCMessage.value = `Could not check whether Rancher OIDC is enabled: ${ extractErrorMessage(err) }`;
+  } finally {
+    rancherOIDCChecked.value = true;
+  }
+}
+
+async function ensureInstallCRDFields() {
+  const url = rawUrl('/apis/apiextensions.k8s.io/v1/customresourcedefinitions/installepinios.epinio.apps.epinio.io');
+  const crd = await k8sRequest({ url });
+  const properties = crd?.spec?.versions?.[0]?.schema?.openAPIV3Schema?.properties?.spec?.properties;
+
+  if (!properties || properties.enableRancherOIDC) {
+    return;
+  }
+
+  properties.enableRancherOIDC = { type: 'boolean' };
+  properties.rancherURL = { type: 'string' };
+  properties.oidcClientID = { type: 'string' };
+  properties.oidcCredentialsSecret = { type: 'string' };
+  await k8sRequest({
+    url,
+    method:  'put',
+    headers: { 'content-type': 'application/json' },
+    data:    crd,
+  });
+}
+
+function oidcSecretName(namespace: string) {
+  return `rancher-oidc-${ namespace }`;
+}
+
+async function saveOIDCSecret(namespace: string, clientSecret: string) {
+  await applyResource(
+    rawUrl(`/api/v1/namespaces/${ OPERATOR_NAMESPACE }/secrets`),
+    {
+      apiVersion: 'v1',
+      kind:       'Secret',
+      metadata:   { name: oidcSecretName(namespace), namespace: OPERATOR_NAMESPACE },
+      type:       'Opaque',
+      stringData: { clientSecret },
+    }
+  );
+}
+
 // duplicate check
 async function hasActiveInstall(ns: string): Promise<boolean> {
   try {
@@ -471,22 +540,42 @@ async function install() {
   if (!version.value.trim())         errors.value.push('Version is required');
   if (useExistingIngress.value && !nginxReleaseName.value.trim())      errors.value.push('Nginx Release Name is required when using an existing ingress');
   if (useExistingCertManager.value && !certManagerReleaseName.value.trim()) errors.value.push('Cert Manager Release Name is required when using an existing cert-manager');
+  if (enableRancherOIDC.value && !rancherOIDCReady.value) errors.value.push('Rancher OIDC must be enabled before it can be set up during install');
   if (errors.value.length) return;
 
   busy.value = true;
   try {
+    let oidcClientID = '';
+    let oidcRancherURL = '';
+    const namespace = targetNamespace.value.trim();
+
+    let oidcClientSecret = '';
+
+    if (enableRancherOIDC.value) {
+      const oidc = await ensureRancherOIDCClient(store, domain.value.trim());
+
+      oidcClientID = oidc.clientID;
+      oidcRancherURL = oidc.rancherURL;
+      oidcClientSecret = oidc.clientSecret;
+    }
+
     // Step A - bootstrap operator if not present
     await bootstrapOperator();
+
+    if (enableRancherOIDC.value) {
+      await saveOIDCSecret(namespace, oidcClientSecret);
+    }
 
     // Step B - wait for CRD to be served (after fresh install)
     bootstrapStep.value = 'Verifying CRD availability…';
     await waitForCRDReady();
+    await ensureInstallCRDFields();
 
     // Step C - duplicate guard
-    const duplicate = await hasActiveInstall(targetNamespace.value.trim());
+    const duplicate = await hasActiveInstall(namespace);
 
     if (duplicate) {
-      errors.value = [`An install for namespace "${ targetNamespace.value.trim() }" is already in progress or completed on this cluster.`];
+      errors.value = [`An install for namespace "${ namespace }" is already in progress or completed on this cluster.`];
       phase.value  = 'form';
       return;
     }
@@ -502,8 +591,14 @@ async function install() {
         metadata:   { generateName: 'install-epinio-', namespace: OPERATOR_NAMESPACE },
         spec:       {
           domain:          domain.value.trim(),
-          targetNamespace: targetNamespace.value.trim(),
+          targetNamespace: namespace,
           version:         version.value.trim(),
+          ...(enableRancherOIDC.value && {
+            enableRancherOIDC:     true,
+            rancherURL:            oidcRancherURL,
+            oidcClientID,
+            oidcCredentialsSecret: oidcSecretName(namespace),
+          }),
           ...(useExistingIngress.value && nginxReleaseName.value.trim() && {
             nginxReleaseName:       nginxReleaseName.value.trim(),
             ...(nginxReleaseNamespace.value.trim() && { nginxReleaseNamespace: nginxReleaseNamespace.value.trim() }),
@@ -687,6 +782,23 @@ function close() {
             />
           </div>
         </template>
+
+        <div class="mb-10">
+          <Banner
+            v-if="rancherOIDCChecked && rancherOIDCMessage"
+            class="mb-10"
+            color="warning"
+            :label="rancherOIDCMessage"
+          />
+          <label class="install-dialog__checkbox-label">
+            <input
+              v-model="enableRancherOIDC"
+              type="checkbox"
+              :disabled="busy || !rancherOIDCReady"
+            />
+            <span>Enable OIDC login with Rancher</span>
+          </label>
+        </div>
 
         <div class="install-dialog__actions">
           <button
