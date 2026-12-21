@@ -64,11 +64,24 @@ onUnmounted(() => store.setCenterOpen(false));
     <div slot="header" class="center-header">
       <h2 class="center-title">{{ t('epinio.notifications.title') }}</h2>
       <div v-if="notifications.length" class="center-actions">
-        <button type="button" class="link" :disabled="!unreadLevel" @click="store.markAllRead()">
-          {{ t('epinio.notifications.markAllRead') }}
+        <button
+          type="button"
+          class="icon-action"
+          :title="t('epinio.notifications.markAllRead')"
+          :aria-label="t('epinio.notifications.markAllRead')"
+          :disabled="!unreadLevel"
+          @click="store.markAllRead()"
+        >
+          <trailhand-icon name="envelopeOpen"></trailhand-icon>
         </button>
-        <button type="button" class="link" @click="store.clearAll()">
-          {{ t('epinio.notifications.clearAll') }}
+        <button
+          type="button"
+          class="icon-action"
+          :title="t('epinio.notifications.clearAll')"
+          :aria-label="t('epinio.notifications.clearAll')"
+          @click="store.clearAll()"
+        >
+          <trailhand-icon name="trash"></trailhand-icon>
         </button>
       </div>
     </div>
@@ -101,10 +114,12 @@ onUnmounted(() => store.setCenterOpen(false));
 </template>
 
 <style lang="scss" scoped>
-.level-success { color: var(--th-color-success-outline); }
-.level-info { color: var(--th-color-info-outline); }
-.level-warning { color: var(--th-color-warning-outline); }
-.level-error { color: var(--th-color-error-outline); }
+// Base variant colors, not the *-outline tokens: those are the same in light
+// mode but switch to near-white pastels in dark mode.
+.level-success { color: var(--th-color-green); }
+.level-info { color: var(--th-color-blue); }
+.level-warning { color: var(--th-color-yellow); }
+.level-error { color: var(--th-color-red); }
 
 .bell {
   position: relative;
@@ -157,17 +172,30 @@ onUnmounted(() => store.setCenterOpen(false));
 
 .center-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.25rem;
 }
 
-.link {
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
-  font: inherit;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--th-color-primary);
   background: none;
   border: 0;
+  border-radius: 6px;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--th-color-background-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--th-color-primary);
+  }
 
   &:disabled {
     color: var(--th-color-text-secondary);

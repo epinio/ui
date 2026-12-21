@@ -60,7 +60,7 @@ function onSelect(item: { id: string }) {
     <main class="page-content">
       <RouterView />
     </main>
-    <EpinioDock />
+    <EpinioDock class="layout-dock" />
   </div>
 </template>
 
@@ -70,10 +70,13 @@ function onSelect(item: { id: string }) {
 
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: var(--layout-topbar-height) minmax(0, 1fr);
+  // The dock row is auto so it follows trailhand-dock's own height, and
+  // collapses to 0 when the dock is closed (display: none).
+  grid-template-rows: var(--layout-topbar-height) minmax(0, 1fr) auto;
   grid-template-areas:
     'topbar topbar'
-    'nav    content';
+    'nav    content'
+    'dock   dock';
   height: 100vh;
   height: 100dvh; // accounts for mobile browser chrome where supported
   background: var(--th-color-background);
@@ -85,6 +88,11 @@ function onSelect(item: { id: string }) {
   grid-area: nav;
   min-height: 0;
   border-right: 1px solid var(--th-color-border);
+}
+
+.layout-dock {
+  grid-area: dock;
+  min-width: 0;
 }
 
 .page-content {

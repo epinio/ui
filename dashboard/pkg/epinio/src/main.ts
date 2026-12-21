@@ -5,9 +5,11 @@ import { epinioQueryClient } from '../api/queryClient';
 import App from './App.vue';
 import router from './router';
 import i18n from './i18n';
+import { initTheme } from './theme';
 import '@krumio/trailhand-ui';
 import './assets/styles/overrides.scss';
 
+initTheme();
 
 createApp(App)
   .use(router)

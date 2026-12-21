@@ -647,7 +647,7 @@ epinio:
     title: Notifications
     open: Open notifications
     openUnread: Open notifications (unread)
-    markAllRead: Mark all read
+    markAllRead: Mark all as read
     clearAll: Clear all
     markRead: Mark as read
     markUnread: Mark as unread
@@ -940,3 +940,17 @@ about:
     modal:
       title: Response times have not yet been generated.
       body: Generate response times to offer more specific information.
+wm:
+  connection:
+    connected: Connected
+    connecting: Connecting&hellip;
+    disconnected: Disconnected
+  containerLogs:
+    clear: Clear
+    download: Download
+    follow: Follow
+    noMatch: No lines match the current filter.
+    search: Filter
+    wrap: Wrap Lines
+  containerShell:
+    clear: Clear
