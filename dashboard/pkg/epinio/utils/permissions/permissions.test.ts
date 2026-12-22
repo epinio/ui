@@ -16,6 +16,7 @@ describe('buildPermissionsFromRoles', () => {
     expect(perms.app_delete).toBe(true);
     expect(perms.namespace).toBe(true);
     expect(perms.chart_write).toBe(true);
+    expect(perms.builderimage_write).toBe(true);
     expect(perms.catalog_service_write).toBe(true);
     expect(perms.namespace_create).toBe(true);
   });
@@ -78,5 +79,15 @@ describe('buildPermissionsFromRoles', () => {
   it('derives catalog_service_write from global service_write only', () => {
     expect(buildPermissionsFromRoles([role('custom', { actions: ['service_write'] })]).catalog_service_write).toBe(true);
     expect(buildPermissionsFromRoles([role('custom', { namespace: 'ws', actions: ['service_write'] })]).catalog_service_write).toBe(false);
+  });
+
+  it('grants builderimage_write only to a global admin', () => {
+    expect(buildPermissionsFromRoles([
+      role('custom', { actions: ['builderimage_read', 'builderimage_write'] }),
+    ]).builderimage_write).toBe(false);
+    expect(buildPermissionsFromRoles([
+      role('admin', { namespace: 'workspace' }),
+    ]).builderimage_write).toBe(false);
+    expect(buildPermissionsFromRoles([role('admin')]).builderimage_write).toBe(true);
   });
 });

@@ -55,7 +55,6 @@ const ROLE_ACTIONS: Record<string, string[]> = {
     'chart_read',
     'chart_write',
     'builderimage_read',
-    'builderimage_write',
     'gitconfig_read',
     'gitconfig_write',
   ],
@@ -87,7 +86,6 @@ const ROLE_ACTIONS: Record<string, string[]> = {
     'chart_read',
     'chart_write',
     'builderimage_read',
-    'builderimage_write',
     'gitconfig_read',
     'gitconfig_write',
   ],
@@ -121,7 +119,6 @@ const ROLE_ACTIONS: Record<string, string[]> = {
     'chart_read',
     'chart_write',
     'builderimage_read',
-    'builderimage_write',
     'catalog_service_read',
     'catalog_service_write',
     'gitconfig_read',
@@ -130,7 +127,7 @@ const ROLE_ACTIONS: Record<string, string[]> = {
 };
 
 // Actions only the admin role has (server-side admin can create/delete namespaces; other roles cannot).
-const ADMIN_ONLY_ACTIONS = ['namespace_write', 'namespace'];
+const ADMIN_ONLY_ACTIONS = ['namespace_write', 'namespace', 'builderimage_write'];
 
 // Actions the server authorizes against GLOBAL (namespace-less) roles only,
 // because they act on cluster-scoped resources whose routes carry no :namespace:
@@ -226,6 +223,13 @@ export function buildPermissionsFromRoles(roles: EpinioRole[]): EpinioPermission
   // not see the create-namespace button; per-namespace delete stays on the flat
   // namespace_write. The namespaces list gates create on namespace_create.
   perms.namespace_create = globalActions.has('namespace_write');
+
+  // Builder image writes are admin-only. A custom global role may still list
+  // builderimage_write, but the API rejects those writes unless the user has
+  // the global admin role.
+  perms.builderimage_write = (roles || []).some((role) => {
+    return normalizeRoleId(role.id || '') === 'admin' && !role.namespace;
+  });
 
   return perms;
 }
