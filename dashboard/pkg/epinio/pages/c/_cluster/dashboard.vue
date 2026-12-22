@@ -12,7 +12,6 @@ import {
 import { sortBy } from 'lodash';
 import isEqual from 'lodash/isEqual';
 
-import { METRIC } from '@shell/config/types';
 import { allHash } from '@shell/utils/promise';
 import Namespace from '@shell/models/namespace';
 import Banner from '@components/Banner/Banner.vue';
@@ -20,6 +19,12 @@ import EpinioServiceModel from '../../../models/services';
 import { parseSi, createMemoryValues } from '@shell/utils/units';
 import { createEpinioRoute } from '../../../utils/custom-routing';
 import { startPolling, stopPolling } from '../../../utils/polling';
+import {
+  firstNodeMetrics,
+  nodeMetricsView,
+  requestStatus,
+  shouldRequestNodeMetrics,
+} from '../../../utils/node-metrics/nodeMetrics';
 
 type ComponentService = {
   name: string,
@@ -247,37 +252,45 @@ async function getVersionHash() {
 }
 
 async function calcAvailableResources() {
-  if (store.getters['isSingleProduct']) {
-    return;
-  }
-
-  const nodeMetricsSchema = store.getters[`epinio/schemaFor`](METRIC.NODE);
-
-  if (!nodeMetricsSchema) {
-    metricsStatus.value = 'unavailable';
-
+  if (!shouldRequestNodeMetrics(store.getters['isSingleProduct'])) {
     return;
   }
 
   try {
     const id = store.getters['clusterId'];
 
-    const nodeMetrics = await store.dispatch(
-      `cluster/request`,
-      { url: `/k8s/clusters/${ id }/v1/metrics.k8s.io.nodemetrics` },
-      { root: true },
+    // responseType json returns the raw API body. The default epinio/request
+    // path rewrites any payload that contains `items` as a paginated collection.
+    const response = await store.dispatch(
+      'epinio/request',
+      {
+        opt: {
+          url:          '/api/v1/metrics/nodes',
+          method:       'get',
+          responseType: 'json',
+        },
+      },
     );
+    const nodeMetrics = response?.data;
+    const view = nodeMetricsView(nodeMetrics);
 
+    if (view !== 'available') {
+      metricsStatus.value = 'unavailable';
+
+      return;
+    }
+
+    const firstNode = firstNodeMetrics(nodeMetrics);
     const currentCluster = store.getters[`${ EPINIO_MGMT_STORE }/byId`](EPINIO_TYPES.CLUSTER, id);
 
     const cpu = {
       total:  parseSi(currentCluster.mgmtCluster?.status?.capacity?.cpu, null),
-      useful: parseSi(nodeMetrics.data[0].usage.cpu, null)
+      useful: parseSi(firstNode?.usage?.cpu, null)
     };
 
     const memory = createMemoryValues(
       currentCluster.mgmtCluster?.status?.capacity?.memory,
-      nodeMetrics.data[0].usage.memory,
+      firstNode?.usage?.memory,
     );
 
     availableCpu.value = Math.floor(100 - cpu.useful / cpu.total * 100);
@@ -285,7 +298,13 @@ async function calcAvailableResources() {
 
     showMetricsInfo.value = true;
     metricsStatus.value = 'available';
-  } catch {
+  } catch (err: any) {
+    // Non-admin users are not allowed to read cluster node metrics.
+    // Do not present that denial as "metrics-server is missing".
+    if (nodeMetricsView(null, requestStatus(err)) === 'forbidden') {
+      return;
+    }
+
     metricsStatus.value = 'unavailable';
   }
 }

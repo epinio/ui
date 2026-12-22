@@ -1,4 +1,4 @@
-import { METRIC, SCHEMA, WORKLOAD_TYPES } from '@shell/config/types';
+import { SCHEMA, WORKLOAD_TYPES } from '@shell/config/types';
 import { handleSpoofedRequest } from '@shell/plugins/dashboard-store/actions';
 import { classify } from '@shell/plugins/dashboard-store/classify';
 import { normalizeType } from '@shell/plugins/dashboard-store/normalize';
@@ -334,11 +334,6 @@ export default {
     if (!isSingleProduct) {
       try {
         const schemas = await allHashSettled({
-          nodeMetrics: dispatch(
-            `cluster/request`,
-            { url: `/k8s/clusters/${ clusterId }/v1/schemas/${ METRIC.NODE }` },
-            { root: true }
-          ),
           deployments: dispatch(
             `cluster/request`,
             { url: `/k8s/clusters/${ clusterId }/v1/schemas/${ WORKLOAD_TYPES.DEPLOYMENT }` },
