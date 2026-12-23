@@ -67,7 +67,7 @@ const login = async (provider: string) => {
         break;
       }
       case PROVIDER_TYPES.DEX:
-        // await epinioAuth.login(cluster.value!.createAuthConfig(EpinioAuthTypes.DEX));
+        window.location.assign('/api/v1/auth/oidc/start');
         break;
     }
     router.push({ name: 'dashboard' });
